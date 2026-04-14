@@ -1,4 +1,4 @@
-# Panda OS (aka Mammad_OS)
+# Mammad OS
 
 **A simple x86 operating system which runs on BIOS-base systems.**
 
