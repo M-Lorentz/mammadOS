@@ -26,7 +26,7 @@ typedef struct {
     IDTEntry* IDTs;
 } __attribute__((packed)) IDTDescriptor;
 
-void __attribute__((cdecl)) x86_IDT_Load(IDTDescriptor* IDT_Desc);
+void x86_IDT_Load(IDTDescriptor* IDT_Desc);
 
 void x86_IDT_SetGate(int interrupt, void* base, uint16_t segmentDescriptor, uint8_t attr);
 void x86_IDT_EnableGate(int interrupt);

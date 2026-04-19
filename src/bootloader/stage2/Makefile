@@ -1,13 +1,14 @@
 # SRC_DIR?=src
 ASM?=nasm
 CC=i686-elf-gcc
-CFILES=$(wildcard *.c)
-ASMFILES=$(wildcard *.asm)
+CFILES=$(wildcard *.c) $(wildcard */*.c)
+ASMFILES=$(wildcard *.asm) $(wildcard */*.asm)
 COBJFILES=$(patsubst %.c, $(BUILD_DIR)/stage2/c/%.obj, $(CFILES))
 ASMOBJFILES=$(patsubst %.asm, $(BUILD_DIR)/stage2/asm/%.obj, $(ASMFILES))
-COMMONCOBJFILES=$(wildcard $(BUILD_DIR)/common/c/*.obj) $(wildcard $(BUILD_DIR)/common/c/*/*.obj)
-COMMONASMOBJFILES=$(wildcard $(BUILD_DIR)/common/asm/*.obj) $(wildcard $(BUILD_DIR)/common/asm/*/*.obj)
-CFLAGS=-std=c99 -g -ffreestanding -nostdlib -Wall -Werror -Wno-unused-variable -I. -I../../common
+COMMONCOBJFILES=$(wildcard $(BUILD_DIR)/common/x86/c/*.obj) $(wildcard $(BUILD_DIR)/common/x86/c/*/*.obj) $(wildcard $(BUILD_DIR)/common/x86/c/*/*/*.obj)
+COMMONASMOBJFILES=$(wildcard $(BUILD_DIR)/common/x86/asm/*.obj) $(wildcard $(BUILD_DIR)/common/x86/asm/*/*.obj) $(wildcard $(BUILD_DIR)/common/x86/asm/*/*/*.obj)
+CFLAGS=-std=c99 -g -ffreestanding -nostdlib -Wall -Wno-error -Wno-unused-variable \
+		-I. -I../../common
 LDFLAGS=-T linker.ld -nostdlib
 
 .PHONY: all stage2 clean always
@@ -25,4 +26,4 @@ $(BUILD_DIR)/stage2/c/%.obj: %.c
 
 $(BUILD_DIR)/stage2/asm/%.obj: %.asm
 	mkdir -p $(@D)
-	$(ASM) -f elf32 -o $@ $<
+	$(ASM) -f elf -o $@ $<

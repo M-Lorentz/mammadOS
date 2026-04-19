@@ -1,8 +1,8 @@
 #pragma once
 #include "stdbool.h"
-#include <disk/ata.h>
+#include <disk/ata/ata.h>
 #include <stdint.h>
-#include <disk/device.h>
+#include <disk/ata/device.h>
 #define PACKED                     __attribute__((packed))
 
 #define BLOCK_SIZE                 512

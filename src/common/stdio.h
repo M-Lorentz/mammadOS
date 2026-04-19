@@ -4,7 +4,8 @@
 #include <stdarg.h>
 #include <stdbool.h>
 
-void setCurPos(uint8_t x, uint8_t y);
+void setCurPos(int x, int y);
+uint16_t getCurPos();
 void clearScr();
 void putc(const char chr);
 void print_buffer(const char* msg, const void* buffer, uint32_t count);

@@ -23,7 +23,9 @@ start:
 	mov es, ax
 	mov ss, ax
 	mov esp, 0x7c00
-	sti
+
+    ;mov si, hello_msg
+    ;call puts
 
 	mov [drive_num], dl
 
@@ -32,7 +34,6 @@ start:
 	cmp dl, 0x80			; I hate fucking floppy disks, so i don't support this piece of shit
 	jae .continue
 
-	cli
 	hlt
 
 .continue:
@@ -51,6 +52,13 @@ start:
 	mov di, STAGE2_LOAD_OFFSET
 	mov cx, 10
 	call load_file
+
+	;mov si, kernel_name
+	;mov di, KERNEL_LOAD_SEGMENT
+	;mov es, di
+	;mov di, KERNEL_LOAD_OFFSET
+	;mov cx, 10
+	;call load_file
 
 	jmp STAGE2_LOAD_SEGMENT:STAGE2_LOAD_OFFSET
 
@@ -215,10 +223,16 @@ drive_num: 					db 0
 get_drive_param_err_msg:	db "Disk param failed", endl, 0
 disk_read_err_msg:			db "Disk read failed", endl, 0
 file_not_found_msg:			db " not found!", endl, 0
+;hello_msg:                  db "Hello", endl, 0
+
 STAGE2_LOAD_OFFSET: 		equ 0x0500
 STAGE2_LOAD_SEGMENT:		equ 0x0000
 
+;KERNEL_LOAD_OFFSET: 		equ 0x0000
+;KERNEL_LOAD_SEGMENT:		equ 0x3000
+
 stage2_name:				db 'stage2.bin', 0
+;kernel_name:                db 'kernel.elf', 0
 
 file_entry_info_block:			; F stands for file
 	; Inode:

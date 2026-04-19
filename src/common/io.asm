@@ -1,29 +1,70 @@
 global x86_outb
 x86_outb:
     [bits 32]
+    push ebp
+    mov ebp, esp
 
-    mov dx, [esp + 4]
-    mov al, [esp + 8]
+    mov dx, [ebp + 8]
+    mov al, [ebp + 12]
     out dx, al
 
+    mov esp, ebp
+    pop ebp
+    ret
+
+global x86_outl
+x86_outl:
+    [bits 32]
+    push ebp
+    mov ebp, esp
+
+    mov dx, [ebp + 8]
+    mov eax, [ebp + 12]
+    out dx, eax
+
+    mov esp, ebp
+    pop ebp
     ret
 
 global x86_inb
 x86_inb:
     [bits 32]
+    push ebp
+    mov ebp, esp
 
-    mov dx, [esp + 4]
+    mov dx, [ebp + 8]
     in al, dx
+
+    mov esp, ebp
+    pop ebp
 
     ret
 
 global x86_inw
 x86_inw:
     [bits 32]
+    push ebp
+    mov ebp, esp
 
-    mov dx, [esp + 4]
+    mov dx, [ebp + 8]
     in ax, dx
 
+    mov esp, ebp
+    pop ebp
+
+    ret
+
+global x86_inl
+x86_inl:
+    [bits 32]
+    push ebp
+    mov ebp, esp
+
+    mov dx, [ebp + 8]
+    in eax, dx
+
+    mov esp, ebp
+    pop ebp
     ret
 
 global x86_insw
@@ -38,7 +79,7 @@ x86_insw:
     mov edi, [ebp + 8]
     mov ecx, [ebp + 12]
     mov edx, [ebp + 16]
-    insw
+    rep insw
 
     pop edx
     pop ecx
@@ -169,21 +210,11 @@ panic:
     cli
     hlt
 
-global check_long_mode
-check_long_mode:
-    mov eax, 0x80000000    ; implicit argument for cpuid
-    cpuid                  ; get highest supported argument
-    cmp eax, 0x80000001    ; it needs to be at least 0x80000001
-    jb .no_long_mode       ; if it's less, the CPU is too old for long mode
 
-    ; use extended info to test if long mode is available
-    mov eax, 0x80000001    ; argument for extended processor info
-    cpuid                  ; returns various feature bits in ecx and edx
-    test edx, 1 << 29      ; test if the LM-bit is set in the D-register
-    jz .no_long_mode       ; If it's not set, there is no long mode
-    mov eax, 1
-    ret
-
-.no_long_mode:
-    mov eax, 0
-    ret
+; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ;
+;   @param AX = LBA value to load into mem		;
+;   @param ES:BX = address to load the file		;
+;   @param CL = sector count to read			;
+;												;	
+;	@return none							    ;
+; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ;

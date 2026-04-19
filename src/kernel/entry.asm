@@ -1,0 +1,40 @@
+[bits 32]
+
+CR0_PG_ENABLE equ (1 << 31)
+CODE equ 0x08
+DATA equ 0x10
+
+section .entry
+extern kmain
+
+global k_entry
+k_entry:
+    mov eax, cr0
+    or eax, CR0_PG_ENABLE
+    mov cr0, eax
+
+    ; bootloader pushed GDT
+    mov eax, [esp + 4]
+    lgdt [eax]
+
+    jmp CODE:LM64
+
+[bits 64]
+LM64:
+    cli
+    
+    ; new stack
+    mov rsp, 0x80000
+
+    mov ax, DATA
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    call kmain
+    
+.halt:
+    jmp .halt
+

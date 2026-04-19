@@ -1,6 +1,7 @@
-ENTRY(kmain)
-OUTPUT_FORMAT("binary")
-phys = 0x200000;
+ENTRY(k_entry)
+OUTPUT_FORMAT(elf64-x86-64)
+OUTPUT_ARCH(i386:x86-64)
+phys = 0x100000;
 
 SECTIONS
 {

@@ -24,5 +24,5 @@ typedef struct {
     uint32_t TotalMemoryBlocks;
 } MemoryInfo;
 
-int __attribute__((cdecl)) MemDetect(Mem_Map* map, uint32_t* ContId);
+int MemDetect(Mem_Map* map, uint32_t* ContId);
 int16_t GetMemoryMap(MemoryInfo* memInfo);

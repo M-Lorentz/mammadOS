@@ -5,8 +5,6 @@ section .entry
 extern main
 global entry
 entry:
-    [bits 16]
-    cli
     ; setting up segment ans stack registers
     xor ax, ax
     mov es, ax
@@ -39,6 +37,8 @@ Pmode:
 
 .halt:
     jmp .halt
+
+msg: db 'hello' ,0
 
 GDT:
     ; reservered

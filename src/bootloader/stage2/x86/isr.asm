@@ -21,14 +21,15 @@ x86_ISR%1:
 
 %endmacro
 
-%include "arch/x86/big_isr.inc"
+%include "x86/big_isr.inc"
 
 common_isr:
     pusha       ; push some shit regs: eax, ecx, edx, ebx, esp, ebp, esi, edi
 
     push esp
     call x86_ISR_Handler
-    add esp, 4
+    pop esp
     popa
     add esp, 8
+
     iret

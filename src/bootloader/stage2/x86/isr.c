@@ -48,7 +48,7 @@ void ISR_Init() {
     }
 }
 
-void __attribute__((cdecl)) x86_ISR_Handler(Pushed_Regs* regs) {
+void x86_ISR_Handler(Pushed_Regs* regs) {
     if(g_ISRHandlers[regs->interrupt] != NULL)
         g_ISRHandlers[regs->interrupt](regs);
 

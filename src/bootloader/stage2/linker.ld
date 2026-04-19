@@ -1,5 +1,5 @@
 ENTRY(entry)
-OUTPUT_FORMAT("binary")
+OUTPUT_FORMAT("elf64")
 phys = 0x500;
 
 SECTIONS

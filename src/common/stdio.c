@@ -1,9 +1,12 @@
 #include "stdio.h"
 #include "io.h"
+#include <memory.h>
 
 #define SCREEN_WIDTH 80
 #define SCREEN_HEIGHT 25
 #define DEFAULT_COLOR 0x70
+
+void Scroll();
 
 // // // // // // // // // //
 //                         //
@@ -20,8 +23,8 @@ uint16_t getCurPos() {
     return pos;
 }
 
-void setCurPos(uint8_t x, uint8_t y) {
-	uint16_t pos = y * SCREEN_WIDTH + x;
+void setCurPos(int x, int y) {
+	uint16_t pos = ((y * SCREEN_WIDTH) + x);
 
 	x86_outb(0x3D4, 0x0F);
 	x86_outb(0x3D5, (uint8_t) (pos & 0xFF));
@@ -35,8 +38,10 @@ void setCurPos(uint8_t x, uint8_t y) {
 //                         //
 // // // // // // // // // //
 
-uint8_t* cursor2VGA(uint8_t x, uint8_t y) {
-    return (uint8_t*) (0xB8000 + ((x + y * 80)* 2));
+uintptr_t cursor2VGA(int x, int y) {
+    uintptr_t base = 0xB8000;
+    uintptr_t offset = (uintptr_t) ((x + y * 80)* 2);
+    return (uintptr_t) (base + offset);
 }
 
 void clearScr() {
@@ -54,20 +59,18 @@ void clearScr() {
 
 void putc(const char chr) {
     uint16_t pos = getCurPos();
-    uint8_t x = pos % SCREEN_WIDTH;
-    uint8_t y = (pos - x) / SCREEN_WIDTH;
-    uint8_t* vid_mem = cursor2VGA(x, y);
+    int x = pos % SCREEN_WIDTH;
+    int y = (pos - x) / SCREEN_WIDTH;
+    uint8_t* vid_mem = (uint8_t*) (pos*2 + 0xB8000);
 
     switch (chr) {
         case '\n':
             y++;
             x = 0;
-            cursor2VGA(x, y);
             setCurPos(x, y);
             break;
         case '\t':
             x += 4;
-            cursor2VGA(x, y);
             setCurPos(x, y);
             break;
         default:
@@ -78,6 +81,12 @@ void putc(const char chr) {
             x++;
             setCurPos(x, y);
             break;
+    }
+
+    if (y >= 23) {
+        Scroll();
+        y--;
+        setCurPos(x, y);
     }
 }
 
@@ -131,7 +140,6 @@ void printf_signed(long long number, int radix) {
         printf_unsigned((unsigned long long)number, radix);
     }
 }
-
 
 void print_buffer(const char* msg, const void* buffer, uint32_t count) {
     const uint8_t* u8Buffer = (const uint8_t*)buffer;
@@ -272,4 +280,15 @@ void printf(const char* fmt, ...) {
     }
 
     va_end(args);
+}
+
+void Scroll() {
+    uint32_t* src_line;
+    uint32_t* dest_line;
+
+    for (int i = 1;i < SCREEN_HEIGHT;i++) {
+        src_line = (uint32_t*)(0xB8000 + (i*SCREEN_WIDTH*2));
+        dest_line = (uint32_t*)(0xB8000 + ((i-1)*SCREEN_WIDTH*2));
+        memcpy(dest_line, src_line, SCREEN_WIDTH*2);
+    }
 }

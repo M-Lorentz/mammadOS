@@ -1,6 +1,3 @@
-;
-; void __attribute__((cdecl)) x86_GDT_Load(GDT_Descriptor* descriptor, uint16_t codeSegment, uint16_t dataSegment);
-;
 [bits 32]
 global x86_GDT_Load
 x86_GDT_Load:
@@ -16,7 +13,7 @@ x86_GDT_Load:
     retf
 
 .load_cs:
-    mov ax, [ebp + 16]
+    mov eax, [ebp + 16]
     mov ds, ax
     mov ss, ax
     mov fs, ax

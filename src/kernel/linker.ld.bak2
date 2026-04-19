@@ -1,0 +1,45 @@
+OUTPUT_FORMAT(elf64-x86-64)
+OUTPUT_ARCH(i386:x86-64)
+ENTRY(k_entry)
+
+SECTIONS
+{
+    . = 0x100000;
+    
+    /* Code section - Read + Execute ONLY */
+    .text : {
+        *(.text)
+        *(.text.*)
+    } :text
+    
+    /* Read-only data - Read ONLY */
+    .rodata : {
+        *(.rodata)
+        *(.rodata.*)
+    } :rodata
+    
+    /* Data section - Read + Write ONLY */
+    .data : {
+        *(.data)
+        *(.data.*)
+    } :data
+    
+    /* BSS section - Read + Write ONLY */
+    .bss : {
+        *(COMMON)
+        *(.bss)
+        *(.bss.*)
+        . = ALIGN(16);
+    } :bss
+    
+    _kernel_end = .;
+}
+
+/* Define memory region permissions */
+PHDRS
+{
+    text    PT_LOAD FLAGS(7);  /* 5 = R + X (101 binary) */
+    rodata  PT_LOAD FLAGS(7);  /* 4 = R (100 binary) */
+    data    PT_LOAD FLAGS(7);  /* 6 = R + W (110 binary) */
+    bss     PT_LOAD FLAGS(7);  /* 6 = R + W (110 binary) */
+}

@@ -1,24 +1,37 @@
 # BUILD_DIR?=build
 SRC_DIR?=src
 ASM?=nasm
-CC=i686-elf-gcc
-CFILES=$(wildcard *.c) $(wildcard */*.c) $(wildcard */*/*.c) $(wildcard */*/*/*.c)
-ASMFILES=$(wildcard *.asm) $(wildcard */*.asm) $(wildcard */*/*.asm) $(wildcard */*/*/*.asm)
-COBJFILES=$(patsubst %.c, $(BUILD_DIR)/common/c/%.obj, $(CFILES))
-ASMOBJFILES=$(patsubst %.asm, $(BUILD_DIR)/common/asm/%.obj, $(ASMFILES))
-CFLAGS=-std=c99 -g -ffreestanding -nostdlib -Wall -Werror -I.
-LDFLAGS=-T linker.ld -nostdlib
+CC_i686=i686-elf-gcc
+CC_x86_64=x86_64-elf-gcc
+CFILES=$(wildcard *.c) $(wildcard */*.c) $(wildcard */*/*.c) $(wildcard */*/*/*.c) $(wildcard */*/*/*/*.c)
+ASMFILES=$(wildcard *.asm) $(wildcard */*.asm) $(wildcard */*/*.asm) $(wildcard */*/*/*.asm)$(wildcard */*/*/*/*.asm)
+COBJFILES_x86=$(patsubst %.c, $(BUILD_DIR)/common/x86/c/%.obj, $(CFILES))
+ASMOBJFILES_x86=$(patsubst %.asm, $(BUILD_DIR)/common/x86/asm/%.obj, $(ASMFILES))
+COBJFILES_x86_64=$(patsubst %.c, $(BUILD_DIR)/common/x86_64/c/%.obj, $(CFILES))
+ASMOBJFILES_x86_64=$(patsubst %.asm, $(BUILD_DIR)/common/x86_64/asm/%.obj, $(ASMFILES))
+CFLAGS_i686=-std=c99 -g -ffreestanding -nostdlib -Wall -I.
+CFLAGS_x86_64=-std=c99 -g -mno-red-zone -ffreestanding -nostdlib -Wall -I.
 
 .PHONY: all common clean always
 
 all: common
 
-common: $(COBJFILES) $(ASMOBJFILES)
+common: $(COBJFILES_x86) $(ASMOBJFILES_x86) $(COBJFILES_x86_64) $(ASMOBJFILES_x86_64)
 
-$(BUILD_DIR)/common/c/%.obj: %.c
+# i686-elf
+$(BUILD_DIR)/common/x86/c/%.obj: %.c
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC_i686) $(CFLAGS_i686) -c -o $@ $<
 
-$(BUILD_DIR)/common/asm/%.obj: %.asm
+$(BUILD_DIR)/common/x86/asm/%.obj: %.asm
 	@mkdir -p $(@D)
 	$(ASM) -f elf -o $@ $<
+
+# x86_64-elf
+$(BUILD_DIR)/common/x86_64/c/%.obj: %.c
+	@mkdir -p $(@D)
+	$(CC_x86_64) $(CFLAGS_x86_64) -c -o $@ $<
+
+$(BUILD_DIR)/common/x86_64/asm/%.obj: %.asm
+	@mkdir -p $(@D)
+	$(ASM) -f elf64 -o $@ $<

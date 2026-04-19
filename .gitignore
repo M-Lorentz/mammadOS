@@ -1,1 +1,5 @@
 build/*
+bochs_files/*
+shit.txt
+qemu.log
+disk2

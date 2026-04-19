@@ -1,8 +1,8 @@
 export BUILD_DIR=$(abspath build)
 export SRC_DIR=$(abspath src)
 SRC_DIR=src
-FORMAT=$(HOME)/programming/C/mlfs2/build/format
-COPY=$(HOME)/programming/C/mlfs2/build/copy
+FORMAT=$(HOME)/mlfs2/build/format
+COPY=$(HOME)/mlfs2/build/copy
 ASM=nasm
 
 .PHONY: run
@@ -13,7 +13,7 @@ $(BUILD_DIR)/disk.img: bootloader kernel
 	@dd if=/dev/zero of=$(BUILD_DIR)/disk.img bs=1 count=1
 	@$(FORMAT) $(BUILD_DIR)/disk.img $(BUILD_DIR)/stage1.bin 20480
 	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/stage2.bin
-	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/kernel.bin
+	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/kernel.elf
 	@$(COPY) $(BUILD_DIR)/disk.img ./test.txt
 
 # # # # # # # # # #
@@ -43,9 +43,9 @@ $(BUILD_DIR)/stage2.bin: $(SRC_DIR)/bootloader/stage2
 #                 #
 # # # # # # # # # #
 
-kernel: $(BUILD_DIR)/kernel.bin
+kernel: $(BUILD_DIR)/kernel.elf
 
-$(BUILD_DIR)/kernel.bin: $(SRC_DIR)/kernel/main.c
+$(BUILD_DIR)/kernel.elf: $(SRC_DIR)/kernel/entry.asm
 	@$(MAKE) -C $(SRC_DIR)/kernel
 
 
@@ -56,7 +56,7 @@ $(BUILD_DIR)/kernel.bin: $(SRC_DIR)/kernel/main.c
 # # # # # # # # # #
 
 run:
-	qemu-system-x86_64 -machine q35 -hda $(BUILD_DIR)/disk.img -accel hvf
+	qemu-system-x86_64 -hda $(BUILD_DIR)/disk.img
 
 
 # # # # # # # # # #

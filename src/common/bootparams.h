@@ -1,7 +1,7 @@
 #include <memdetect.h>
-#include <disk/device.h>
+#include <disk/ata/device.h>
 
 typedef struct {
-    MemoryInfo* mem_info;
-    device* dev;
-} BootParams;
+    MemoryInfo mem_info;
+    device dev;
+} __attribute__((packed)) BootParams;

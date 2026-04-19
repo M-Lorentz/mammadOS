@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <memory.h>
 
-Root_Entries* g_entries = (Root_Entries*) 0x5500;
-MLFS_Header* g_BootHeader = (MLFS_Header*) 0x5700;
+Root_Entries* g_entries = (Root_Entries*) 0x20000;
+MLFS_Header* g_BootHeader = (MLFS_Header*) 0x20200;
 
 bool FindEntry(char* name, Entry* entry, device* dev) {
     if(strncmp(g_BootHeader->mlfs_magic_word, "SFLM", 4) != 0) {
