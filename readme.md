@@ -1,6 +1,6 @@
-# Panda OS (aka Mammad_OS)
+# Mammad OS
 
-**A simple x86 operating system which runs on BIOS-base systems.**
+**A simple x86_64 operating system which runs on BIOS-base systems.**
 
 ## MLFS+
 This is my own very simple file system which is used in this OS. Believe it or not but It's really ***better*** than FAT or EXT.
@@ -12,7 +12,7 @@ This is my own very simple file system which is used in this OS. Believe it or n
 - [x] Memory map
 - [x] IDT & GDT
 - [x] ISR & IRQ
-- [ ] Paging
+- [x] Paging
 - [ ] Memory management
 - [ ] Memory allocator
-- [ ] Long mode
+- [x] Long mode
