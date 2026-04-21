@@ -1,0 +1,56 @@
+
+;global EnterRealMode
+EnterRealMode:
+    [bits 32]
+    cli
+    jmp dword 18h:.pmode16         ; 1 - jump to 16-bit protected mode segment
+
+.pmode16:
+    [bits 16]
+    ; 2 - disable protected mode bit in cr0
+    mov eax, cr0
+    and eax, ~1
+    mov cr0, eax
+
+    ; 3 - jump to real mode
+    jmp dword 00h:.rmode
+
+.rmode:
+    ; 4 - setup segments
+    mov ax, 0
+    mov ds, ax
+    mov ss, ax
+    mov es, ax
+
+    ; 5 - enable interrupts
+    sti
+    mov di, 0xB000
+    mov es, di
+    mov di, 0x800C
+    mov BYTE es:[di], 'Q'
+
+    ret
+
+;global EnterProtectedMode
+EnterProtectedMode:
+    cli
+
+    ; 4 - set protection enable flag in CR0
+    mov eax, cr0
+    or eax, 1
+    mov cr0, eax
+
+    ; 5 - far jump into protected mode
+    jmp dword 08h:.pmode
+
+.pmode:
+    ; we are now in protected mode!
+    [bits 32]
+    
+    ; 6 - setup segment registers
+    mov ax, 0x10
+    mov ds, ax
+    mov ss, ax
+
+    ret
+

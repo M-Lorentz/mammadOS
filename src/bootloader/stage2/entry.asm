@@ -14,6 +14,19 @@ entry:
 
     call EnableA20
 
+    ; get VESA informaion
+    mov di, 0
+    mov es, di
+    mov di, vbe_struct
+    mov ax, 0x4F00
+    int 0x10
+    cmp ax, 0x004F
+    je .continue
+    mov si, vesa_error
+    call puts
+    hlt
+
+.continue:
     ; now time to load the GDT
     lgdt [GDT_desc]
 
@@ -33,12 +46,18 @@ Pmode:
     mov fs, ax
     mov gs, ax
 
+    push vbe_struct
     call main
 
 .halt:
     jmp .halt
 
-msg: db 'hello' ,0
+vbe_struct:
+    .signature:         db 'VBE2'
+    .info_table:        resb 512 - 4
+
+vesa_error:             db 'Error VESA', 0
+msg:                    db 'hello' ,0
 
 GDT:
     ; reservered
@@ -132,5 +151,5 @@ A20AlreadyEnabled:
 
 section .bss
 stack_bottom:
-    resb 0x500
+    resb 0x1000
 stack_top:

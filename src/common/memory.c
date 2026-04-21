@@ -31,3 +31,13 @@ void* memset(void* dst, int val, uint32_t size) {
 
     return u8Dst;
 }
+
+void* memset32(void* dst, uint32_t val, uint32_t size) {
+    uint32_t* u32Dst = (uint32_t*) dst;
+
+    for (uint32_t i = 0;i < size;i++) {
+        u32Dst[i] = (uint32_t) val;
+    }
+
+    return u32Dst;
+}

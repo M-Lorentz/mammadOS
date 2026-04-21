@@ -18,25 +18,16 @@ mlfs_cylinders:					dw 0
 start:
 	; setting up stack and segment registers
 	cli
-	xor ax, ax
+    xor ax ,ax
 	mov ds, ax
 	mov es, ax
 	mov ss, ax
 	mov esp, 0x7c00
 
-    ;mov si, hello_msg
-    ;call puts
-
 	mov [drive_num], dl
 
-	call get_drive_param
+    call get_drive_param
 
-	cmp dl, 0x80			; I hate fucking floppy disks, so i don't support this piece of shit
-	jae .continue
-
-	hlt
-
-.continue:
 	; get the info about stage2
 	mov bx, 0
 	mov es, bx
@@ -45,20 +36,13 @@ start:
 	mov cl, 1
 	call disk_read
 
-	; now we read stage2 into memory
+    ; now we read stage2 into memory
 	mov si, stage2_name
 	mov di, STAGE2_LOAD_SEGMENT
 	mov es, di
 	mov di, STAGE2_LOAD_OFFSET
 	mov cx, 10
 	call load_file
-
-	;mov si, kernel_name
-	;mov di, KERNEL_LOAD_SEGMENT
-	;mov es, di
-	;mov di, KERNEL_LOAD_OFFSET
-	;mov cx, 10
-	;call load_file
 
 	jmp STAGE2_LOAD_SEGMENT:STAGE2_LOAD_OFFSET
 
@@ -79,23 +63,27 @@ load_file:
 	push si
 	push cx
 	push es
+    mov bx, file_block_start
+    add bx, dx
 	mov ax, [bx]
 	xor bx, bx
 	mov es, bx
 	mov bx, file_entry_info_block
 	mov cl, 1
 	call disk_read
+
 	pop es
 	pop cx
 	pop si
 
+    push si
 	mov di, file_entry_info_block.name
 	repe cmpsb
+    pop si
 
 	jz .found_file
 
 .next_block:
-	add bx, 4
 	add dx, 4
 	cmp dx, 512
 	jae .file_not_found
@@ -103,8 +91,7 @@ load_file:
 	jmp .search_file
 
 .found_file:
-	mov dx, ds
-	mov es, dx
+	;mov dx, ds
 	pop dx
 	pop di
 
@@ -223,16 +210,13 @@ drive_num: 					db 0
 get_drive_param_err_msg:	db "Disk param failed", endl, 0
 disk_read_err_msg:			db "Disk read failed", endl, 0
 file_not_found_msg:			db " not found!", endl, 0
-;hello_msg:                  db "Hello", endl, 0
 
-STAGE2_LOAD_OFFSET: 		equ 0x0500
+STAGE2_LOAD_OFFSET: 		equ 0x0700
 STAGE2_LOAD_SEGMENT:		equ 0x0000
 
-;KERNEL_LOAD_OFFSET: 		equ 0x0000
-;KERNEL_LOAD_SEGMENT:		equ 0x3000
-
 stage2_name:				db 'stage2.bin', 0
-;kernel_name:                db 'kernel.elf', 0
+
+file_block_start:           equ 0x500
 
 file_entry_info_block:			; F stands for file
 	; Inode:
@@ -248,5 +232,3 @@ file_entry_info_block:			; F stands for file
 
 times 510 - ($ - $$) db 0
 dw 0xAA55
-
-file_block_start:

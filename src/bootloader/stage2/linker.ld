@@ -1,6 +1,6 @@
 ENTRY(entry)
-OUTPUT_FORMAT("elf64")
-phys = 0x500;
+OUTPUT_FORMAT("binary")
+phys = 0x700;
 
 SECTIONS
 {

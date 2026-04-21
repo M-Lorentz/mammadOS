@@ -100,8 +100,10 @@ x86_insw:
 
 %endmacro
 
-EnterRealMode:
+%macro RMode 0
+
     [bits 32]
+    cli
     jmp dword 18h:.pmode16         ; 1 - jump to 16-bit protected mode segment
 
 .pmode16:
@@ -119,13 +121,14 @@ EnterRealMode:
     mov ax, 0
     mov ds, ax
     mov ss, ax
+    mov es, ax
 
     ; 5 - enable interrupts
     sti
 
-    ret
+%endmacro
 
-EnterProtectedMode:
+%macro PMode 0
     cli
 
     ; 4 - set protection enable flag in CR0
@@ -145,7 +148,7 @@ EnterProtectedMode:
     mov ds, ax
     mov ss, ax
 
-    ret
+%endmacro
 
 ;
 ; int Memdetect(Mem_Map* map, uint32_t* contID);
@@ -162,8 +165,7 @@ MemDetect:
     push di
     push si
 
-    call EnterRealMode
-    [bits 16]
+    RMode
 
     mov edx, 0x534D4150             ; "SMAP" - signature
     xor ebx, ebx                    ; clear ebx
@@ -188,8 +190,7 @@ MemDetect:
     mov ecx, -1
 
 .done:
-    call EnterProtectedMode
-    [bits 32]
+    PMode
 
     mov eax, ecx
     
@@ -210,11 +211,188 @@ panic:
     cli
     hlt
 
+global get_VESA_mode_info
+get_VESA_mode_info:
+    [bits 32]
+    push ebp
+    mov ebp, esp
 
-; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ;
-;   @param AX = LBA value to load into mem		;
-;   @param ES:BX = address to load the file		;
-;   @param CL = sector count to read			;
-;												;	
-;	@return none							    ;
-; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ;
+    ; respect OS
+    push edx
+    push ecx
+    push ebx
+    push di
+    push si
+
+    RMode
+    
+    mov ax, 0x4F01
+    mov cx, [ebp + 8]
+    LinearToSegOffset [ebp + 12], es, edi, di
+    int 0x10
+    cmp ax, 0x004F
+
+    je .success
+
+.error:
+    mov cx, 0
+    jmp .return
+
+.success:
+    mov cx, 1
+    
+.return:
+    PMode
+    
+    and ecx, 1
+    mov eax, ecx
+
+    pop si
+    pop di
+    pop ebx
+    pop ecx
+    pop edx
+
+    mov esp, ebp
+    pop ebp
+
+    clc
+    ret
+
+
+global set_VESA_mode
+set_VESA_mode:
+    [bits 32]
+    push ebp
+    mov ebp, esp
+
+    push edx
+    push ecx
+    push ebx
+    push di
+    push si
+
+    RMode
+
+    mov ax, 0x4F02
+    mov bx, [ebp + 8]
+    int 0x10
+    cmp ax, 0x004F
+
+    je .success
+
+.error:
+    mov ax, 0
+    jmp .return
+
+.success:
+    mov ax, 1
+    
+.return:
+    PMode
+    
+    pop si
+    pop di
+    pop ebx
+    pop ecx
+    pop edx
+
+    mov esp, ebp
+    pop ebp
+
+    clc
+    ret
+
+global edid_check
+edid_check:
+    [bits 32]
+    push ebp
+    mov ebp, esp
+
+    push edx
+    push ecx
+    push ebx
+    push di
+    push si
+
+    RMode
+
+    xor bx, bx
+    xor cx, cx
+    mov es, bx
+    xor di, di
+    mov ax, 0x4F15
+
+    int 0x10
+    cmp ax, 0x004F
+
+    je .success
+
+.error:
+    mov ax, 0
+    jmp .return
+
+.success:
+    mov ax, 1
+    
+.return:
+    PMode
+    
+    pop si
+    pop di
+    pop ebx
+    pop ecx
+    pop edx
+
+    mov esp, ebp
+    pop ebp
+
+    clc
+    ret
+
+
+global edid_read
+edid_read:
+    [bits 32]
+    push ebp
+    mov ebp, esp
+
+    push edx
+    push ecx
+    push ebx
+    push di
+    push si
+
+    RMode
+
+    mov bx, 1
+    xor dx, dx
+    LinearToSegOffset [ebp + 8], es, edi, di
+    mov ax, 0x4F15
+
+    int 0x10
+    cmp ax, 0x004F
+
+    je .success
+
+.error:
+    mov ax, 0
+    jmp .return
+
+.success:
+    mov ax, 1
+    
+.return:
+    PMode
+    
+    pop si
+    pop di
+    pop ebx
+    pop ecx
+    pop edx
+
+    mov esp, ebp
+    pop ebp
+
+    clc
+    ret
