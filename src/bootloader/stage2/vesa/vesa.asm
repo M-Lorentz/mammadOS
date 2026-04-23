@@ -1,15 +1,4 @@
-extern EnterRealMode
-extern EnterProtectedMode
-
-%macro LinearToSegOffset 4
-
-    mov %3, %1
-    shr %3, 4
-    mov %2, %4
-    mov %3, %1
-    and %3, 0xf
-
-%endmacro
+%include "../../common/macros.inc"
 
 global get_VESA_mode_info
 get_VESA_mode_info:
@@ -24,14 +13,8 @@ get_VESA_mode_info:
     push di
     push si
 
-    call EnterRealMode
-    [bits 16]
-    mov di, 0xB000
-    mov es, di
-    mov di, 0x8004
-
-    mov BYTE es:[di], 'C'
-
+    RMode
+    
     mov ax, 0x4F01
     mov cx, [ebp + 8]
     LinearToSegOffset [ebp + 12], es, edi, di
@@ -48,10 +31,7 @@ get_VESA_mode_info:
     mov cx, 1
     
 .return:
-    call EnterProtectedMode
-    [bits 32]
-    mov edi, 0xB8002
-    mov BYTE [edi], 'B'
+    PMode
     
     and ecx, 1
     mov eax, ecx
@@ -75,10 +55,13 @@ set_VESA_mode:
     push ebp
     mov ebp, esp
 
+    push edx
+    push ecx
     push ebx
+    push di
+    push si
 
-    call EnterRealMode
-    [bits 16]
+    RMode
 
     mov ax, 0x4F02
     mov bx, [ebp + 8]
@@ -95,10 +78,13 @@ set_VESA_mode:
     mov ax, 1
     
 .return:
-    call EnterProtectedMode
-    [bits 32]
+    PMode
     
+    pop si
+    pop di
     pop ebx
+    pop ecx
+    pop edx
 
     mov esp, ebp
     pop ebp
@@ -112,10 +98,13 @@ edid_check:
     push ebp
     mov ebp, esp
 
+    push edx
+    push ecx
     push ebx
+    push di
+    push si
 
-    call EnterRealMode
-    [bits 16]
+    RMode
 
     xor bx, bx
     xor cx, cx
@@ -129,17 +118,21 @@ edid_check:
     je .success
 
 .error:
-    mov ax, 0
+    mov cx, 0
     jmp .return
 
 .success:
-    mov ax, 1
+    mov cx, 1
     
 .return:
-    call EnterProtectedMode
-    [bits 32]
+    PMode
+    mov ax, cx
     
+    pop si
+    pop di
     pop ebx
+    pop ecx
+    pop edx
 
     mov esp, ebp
     pop ebp
@@ -148,18 +141,19 @@ edid_check:
     ret
 
 
-
 global edid_read
 edid_read:
     [bits 32]
     push ebp
     mov ebp, esp
 
+    push edx
+    push ecx
     push ebx
-    push es
+    push di
+    push si
 
-    call EnterRealMode
-    [bits 16]
+    RMode
 
     mov bx, 1
     xor dx, dx
@@ -172,18 +166,21 @@ edid_read:
     je .success
 
 .error:
-    mov ax, 0
+    mov cx, 0
     jmp .return
 
 .success:
-    mov ax, 1
+    mov cx, 1
     
 .return:
-    call EnterProtectedMode
-    [bits 32]
+    PMode
+    mov ax, cx
     
-    pop es
+    pop si
+    pop di
     pop ebx
+    pop ecx
+    pop edx
 
     mov esp, ebp
     pop ebp

@@ -8,6 +8,8 @@
 
 #define PT_PRESENT          1 << 0
 #define PT_READ_WRITE       1 << 1
+#define PT_PWT              1 << 2
+#define PT_PCD              1 << 3
 
 typedef uint64_t PT_ENTRY;
 
@@ -17,4 +19,4 @@ void __attribute__((cdecl)) set_pt(void* table, void* addr, uint8_t flags);
 void __attribute__((cdecl)) enable_PAE();
 void __attribute__((cdecl)) set_LME();
 void __attribute__((cdecl)) enable_Paging();
-void Paging_Init();
+void Paging_Init(uint32_t fb, uint32_t fb_size);

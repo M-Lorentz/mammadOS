@@ -1,17 +1,18 @@
 #include "mlfs.h"
 #include "string.h"
-#include <stdio.h>
+#include <disk/bios/bios.h>
+#include <vbe.h>
 #include <memory.h>
 
 Root_Entries* g_entries = (Root_Entries*) 0x20000;
 MLFS_Header* g_BootHeader = (MLFS_Header*) 0x20200;
 
-bool FindEntry(char* name, Entry* entry, device* dev) {
+bool FindEntry(char* name, Entry* entry, uint8_t drive_num) {
     if(strncmp(g_BootHeader->mlfs_magic_word, "SFLM", 4) != 0) {
         return false;
     }
-    for (int i = 0;i < 5;i++) {
-        ata_read(g_entries->StartBlockEntries[i], 1, entry, dev);
+    for (int i = 0;i < 128;i++) {
+        disk_read(drive_num, g_entries->StartBlockEntries[i], entry, 1);
         if(strcmp(entry->Info.file.name, name) == 0)
             return true;
     }
@@ -44,13 +45,27 @@ int subdirnum(char* dir) {
     return num;
 }
 
-void MLFS_init(device* dev_p) {
-    ata_init(dev_p);
-    ata_read(0, 1, g_BootHeader, dev_p);
-    ata_read(1, 1, g_entries, dev_p);
+void MLFS_init(uint8_t drive_num) {
+    uint16_t cyl;
+    uint8_t spt, hpc;
+    if(!get_drive_param(drive_num, &cyl, &spt, &hpc)) {
+        printf("<*ERR*> couldn't get drive params!\n");
+        panic();
+    }
+    if(!bios_disk_read(drive_num, 0, g_BootHeader, 1, spt, hpc)) {
+        printf("<*ERR*> couldn't read boot header!\n");
+        panic();
+    }
+    if(!bios_disk_read(drive_num, 1, g_entries, 1, spt, hpc)) {
+        printf("<*ERR*> Couldn't read root entries!\n");
+        panic();
+    }
+    g_BootHeader->mlfs_cylinders = cyl;
+    g_BootHeader->mlfs_spt = spt;
+    g_BootHeader->mlfs_heads = hpc;
 }
 
-Entry* OpenFile(char* dirStr, device* dev) {
+Entry* OpenFile(char* dirStr, uint8_t drive_num) {
     char* dir = &dirStr[0];
     static Entry entry;
     const uint32_t dir_base = (uint32_t) dir;
@@ -66,12 +81,12 @@ Entry* OpenFile(char* dirStr, device* dev) {
                 dir++;
                 continue;
             }
-            FindEntry(substr((char*) dir_base, itemindexes[0], itemindexes[1]), &entry, dev);
+            FindEntry(substr((char*) dir_base, itemindexes[0], itemindexes[1]), &entry, drive_num);
             itemindexes[1] += 2;
             itemindexes[0] = itemindexes[1];
         } else if(*dir == '\0') {
             itemindexes[1] = i;
-            if(FindEntry(substr((char*) dir_base, itemindexes[0], itemindexes[1]), &entry, dev)) {
+            if(FindEntry(substr((char*) dir_base, itemindexes[0], itemindexes[1]), &entry, drive_num)) {
                 return &entry;
             }
         }
@@ -80,14 +95,14 @@ Entry* OpenFile(char* dirStr, device* dev) {
     return (void*) 0;
 }
 
-void ReadFile(Entry* entry, void* buffer, device* dev) {
+void ReadFile(Entry* entry, void* buffer, uint8_t drive_num) {
     if((entry->inode.flags & MLFS_FLAG_READABLE) == 0) {
         return;
     }
-    // printf("blockStart: %u, fileSizeInSector: %u\n", entry->Info.file.blockStart, entry->Info.file.fileSizeInSector);
-    // printf("%d", dev->drive);
-    ata_read(entry->Info.file.blockStart, entry->Info.file.fileSizeInSector, buffer, dev);
-    // printf("%u", entry->Info.file.fileSize);
+    if(!disk_read(drive_num, entry->Info.file.blockStart, buffer, entry->Info.file.fileSizeInSector)) {
+        printf("failed to read file from disk!\n");
+        panic();
+    }
 }
 
 void CloseFile(Entry* entry) {

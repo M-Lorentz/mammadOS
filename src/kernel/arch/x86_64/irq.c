@@ -1,7 +1,7 @@
 #include "irq.h"
 #include "pic.h"
 #include "isr.h"
-#include <stdio.h>
+#include <video/vbe.h>
 #include <stddef.h>
 
 IRQHandler Handlers[16];

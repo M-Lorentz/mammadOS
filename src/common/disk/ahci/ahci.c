@@ -1,5 +1,5 @@
 #include "ahci.h"
-#include <stdio.h>
+#include <vbe.h>
 #include <stddef.h>
 #include <io.h>
 

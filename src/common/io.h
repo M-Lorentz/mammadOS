@@ -8,3 +8,5 @@ uint16_t  x86_inw(uint16_t port);
 uint16_t  x86_insw(void* bffer, uint16_t port, uint32_t size);
 uint32_t  x86_inl(uint16_t port);
 void  panic();
+void NMI_enable();
+void NMI_disable();

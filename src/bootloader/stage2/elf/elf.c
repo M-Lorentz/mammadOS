@@ -1,14 +1,14 @@
 #include "elf.h"
-#include <stdio.h>
+#include <video/vbe.h>
 #include <memory.h>
 
-void LoadKernelELF(char* path, device* dev, uint32_t* ELFLoadAddr, void** KernelLoadAddr) {
-    Entry* entry = OpenFile(path, dev);
+void LoadKernelELF(char* path, uint8_t drive_num, uint32_t* ELFLoadAddr, void** KernelLoadAddr) {
+    Entry* entry = OpenFile(path, drive_num);
     if (!entry) {
         printf("Kernel file not found!\n");
         return;
     }
-    ReadFile(entry, ELFLoadAddr, dev);
+    ReadFile(entry, ELFLoadAddr, drive_num);
 
     ELF_Header* header = (ELF_Header*)ELFLoadAddr;
     
@@ -33,7 +33,6 @@ void LoadKernelELF(char* path, device* dev, uint32_t* ELFLoadAddr, void** Kernel
     uint32_t program_table_entry_size = header->ProgramHeaderEntrySize;
 
     for (int i = 0;i < program_table_entry_num;i++) {
-        // printf("%d\n", prg_header->SegmentType);
         if (prg_header->SegmentType != SEGEMENT_TYPE_LOAD) {
             continue;
         }

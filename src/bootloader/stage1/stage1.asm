@@ -44,6 +44,7 @@ start:
 	mov cx, 10
 	call load_file
 
+    mov dl, [drive_num]
 	jmp STAGE2_LOAD_SEGMENT:STAGE2_LOAD_OFFSET
 
 

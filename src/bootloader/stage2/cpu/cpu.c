@@ -1,5 +1,5 @@
 #include "cpu.h"
-#include <stdio.h>
+#include <video/vbe.h>
 
 const char* CPU_FEATURES_EBX[] = {
     "BRAND_INDEX",

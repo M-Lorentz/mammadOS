@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include "../../io.h"
 #include "device.h"
-#include <stdio.h>
+#include <video/vbe.h>
 
 // Status registers
 #define ATA_SR_BSY     0x80

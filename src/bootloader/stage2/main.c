@@ -1,5 +1,3 @@
-#include <stdint.h>
-#include <stdio.h>
 #include <fs/mlfs.h>
 #include <memdetect.h>
 #include <bootparams.h>
@@ -19,49 +17,34 @@ void set_gate_64(int index, uint64_t base, uint32_t limit, uint8_t flags, uint8_
 
 uint32_t* KernelLoadAddr;
 uint32_t* ELFLoadAddr = (uint32_t*) 0x30000; // Free memory
-BootParams* boot_params = (BootParams*) 0x50000;
+BootParams* boot_params = (BootParams*) 0x60000;
 
 typedef void (*Kernel)(GDT64_Descriptor* gdt_desc);
 MemoryInfo g_mem_info;
-device g_dev;
 
 GDT64_Descriptor g_gdt64_desc;
 GDTEntry g_gdt64[3];
-vbe_mode_info_structure vmis;
+
+extern vbe_mode_info_structure vmis;
+extern PSFU_Header psfu_header;
 EDID edid;
 
-int __attribute__((cdecl)) main(vbe_info_structure* vbe) {
-    // Clear the screen
-    clearScr();
+
+int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
+    // Initialize MLFS+ with BIOS   (I'll use drivers for ATA, AHCI and other in kernel)
+    MLFS_init(drive_num);
+
+    VESA_init(&edid, drive_num);
+    get_VESA_modes(vbe);
+    change_VESA_mode();
 
     // Get memory map
     uint16_t memRegionCount = GetMemoryMap(&g_mem_info);
     uint32_t memSize = calculate_mem(memRegionCount);
     printf("--> Total usable memory: %u MB\n", memSize);
 
-    printf("Sign: %s\n", vbe->signature);
-    if(!edid_check()) {
-        printf("--> <*ERR*> EDID Installaion check error!\n");
-        panic();
-    }
-    edid_read(&edid);
-    printf("max horz: %hhd, max vert: %hhd\n", edid.max_horz_size, edid.max_vert_size);
-    list_VESA_modes(vbe, &vmis);
-    printf("buffer: %p\n", vmis.framebuffer);
-    printf("pitch: %x\n", vmis.pitch);
-    printf("height: %d\n", vmis.height);
-    printf("width: %d\n", vmis.width);
-    // printf("window size: %d\n", vmis.window_size);
-    // printf("red_position: %hhu\n", vmis.red_position);
-    change_VESA_mode();
-    // uint32_t* row = (uint32_t*) vmis.framebuffer;
-    uint32_t color = 0x001B1922;
-    // int pixel_stride = vmis.pitch / 4;   // pitch in bytes → pixels per row
-    // uint32_t* pixel;
-    uint32_t total_pixels = (vmis.pitch / 4) * vmis.height;
-    // memset32((uint32_t*) vmis.framebuffer, color, total_pixels);
-    fill_screen(color, (uint32_t*) vmis.framebuffer, total_pixels);
-    while(1);
+    // Load the kernel with beautiful MLFS+
+    LoadKernelELF("/kernel.elf", drive_num, ELFLoadAddr, (void**) &KernelLoadAddr);
 
     // ISR, IDT, GDT for bootloader
     GDT_Init();
@@ -70,8 +53,9 @@ int __attribute__((cdecl)) main(vbe_info_structure* vbe) {
     printf("--> GDT & IDT & ISR Initialized\n");
 
     // CPU Identification
-    char vendor[12];
+    char vendor[13];
     get_cpu_vendor(vendor);
+    vendor[12] = '\0';
     printf("--> Cpu Vendor: '%s'\n",vendor);
     CPU_FEAT features;
     get_cpu_features(&features);
@@ -81,16 +65,13 @@ int __attribute__((cdecl)) main(vbe_info_structure* vbe) {
         printf("##### > 64 bit long mode is not supported!\n");
         return 0;
     }
+
     // Check for ahci
     // HBA_MEM_REGS* hba_mem = find_ahci_controllers();
 
-    MLFS_init(&g_dev);
-
-
-
     // Initializing paging
-    Paging_Init();
-    printf("--> IA32e Paging is Enabled\n");
+    Paging_Init(vmis.framebuffer, (vmis.width * vmis.height * (vmis.bpp/8)));
+    printf("--> IA32e Paging is Initialized\n");
 
     // Setting up 64 bit GDT for LM
     set_gate_64(0, 0, 0, 0, 0);
@@ -100,11 +81,10 @@ int __attribute__((cdecl)) main(vbe_info_structure* vbe) {
     g_gdt64_desc.Base = (uint64_t*) g_gdt64;
     g_gdt64_desc.limit = (sizeof(g_gdt64) - 1);
 
-    // Load the kernel with beautiful MLFS+
-    LoadKernelELF("/kernel.elf", &g_dev, ELFLoadAddr, (void**) &KernelLoadAddr);
+    memcpy(&(boot_params->mem_info), &g_mem_info, sizeof(MemoryInfo));
+    memcpy(&(boot_params->vmis), &vmis, sizeof(vbe_mode_info_structure));
+    memcpy(&(boot_params->psfu_header), &psfu_header, sizeof(PSFU_Header));
 
-    memcpy(&boot_params->dev, &g_dev, sizeof(g_dev));
-    memcpy(&boot_params->mem_info, &g_mem_info, sizeof(g_mem_info));
     Kernel Kmain = (Kernel) KernelLoadAddr;
     Kmain(&g_gdt64_desc);
     return 0;

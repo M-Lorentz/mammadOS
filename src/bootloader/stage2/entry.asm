@@ -46,7 +46,10 @@ Pmode:
     mov fs, ax
     mov gs, ax
 
+    and edx, 0xFF
+    ;mov edx, 0x100
     push vbe_struct
+    push edx
     call main
 
 .halt:

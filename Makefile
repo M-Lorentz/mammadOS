@@ -14,6 +14,10 @@ $(BUILD_DIR)/disk.img: bootloader kernel
 	@$(FORMAT) $(BUILD_DIR)/disk.img $(BUILD_DIR)/stage1.bin 20480
 	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/stage2.bin
 	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/kernel.elf
+	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font12.psfu
+	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font8.psfu
+	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font16.psfu
+	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/cp850-8x16.psf
 	@$(COPY) $(BUILD_DIR)/disk.img ./test.txt
 
 # # # # # # # # # #

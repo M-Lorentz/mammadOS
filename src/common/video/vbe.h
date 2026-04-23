@@ -1,5 +1,7 @@
 #pragma once
 #include <stdint.h>
+#include <stdarg.h>
+#include <stdbool.h>
 #include "edid.h"
 
 // Thanks to OSdev.org
@@ -56,10 +58,34 @@ typedef struct {
 	uint8_t reserved1[206];
 } __attribute__ ((packed)) vbe_mode_info_structure;
 
-int get_VESA_mode_info (uint16_t mode, vbe_mode_info_structure* vbis);
-void list_VESA_modes (vbe_info_structure* vis, vbe_mode_info_structure* vmis_p);
-int set_VESA_mode (uint16_t mode);
+typedef struct {
+    uint32_t magic;         /* magic bytes to identify PSF */
+    uint32_t version;       /* zero */
+    uint32_t headersize;    /* offset of bitmaps in file, 32 */
+    uint32_t flags;         /* 0 if there's no unicode table */
+    uint32_t numglyph;      /* number of glyphs */
+    uint32_t bytesperglyph; /* size of each glyph */
+    uint32_t height;        /* height in pixels */
+    uint32_t width;         /* width in pixels */
+} __attribute__((packed)) PSFU_Header;
+
+typedef struct {
+    uint16_t magic; // Magic bytes for identification.
+    uint8_t fontMode; // PSF font mode.
+    uint8_t characterSize; // PSF character size.
+} __attribute__((packed)) PSF1_Header;
+
+void put_pixel (int x, int y, uint32_t color);
+void put_char(unsigned char c, int x, int y, uint32_t fg_color);
+
+void VESA_init (EDID* edid, uint8_t drive_num);
+void get_VESA_modes (vbe_info_structure* vis);
 void change_VESA_mode();
-int edid_check();
-int edid_read(EDID* edid);
 void fill_screen(uint32_t color, uint32_t* fb, uint32_t total_pixels);
+void fill_screen64(uint32_t color, uint32_t* fb, uint32_t total_pixels);
+
+
+void put_c(const char chr);
+void putc(const char chr);
+void print_buffer(const char* msg, const void* buffer, uint32_t count);
+void printf(const char* fmt, ...);

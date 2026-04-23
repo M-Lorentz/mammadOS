@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <stdio.h>
+#include <video/vbe.h>
 #include <io.h>
 #include "isr.h"
 #include "idt.h"

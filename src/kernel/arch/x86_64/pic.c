@@ -2,7 +2,6 @@
 #include "idt.h"
 #include "isr.h"
 #include <io.h>
-#include <stdio.h>
 
 // PIC ports
 #define PIC1_CMD_PORT  0x20

@@ -16,6 +16,8 @@ void GDT_Init() {
     set_gate(0, 0, 0, 0, 0);
     set_gate(1, 0, 0xFFFFF, 0xC0, 0x9A);
     set_gate(2, 0, 0xFFFFF, 0xC0, 0x92);
+    set_gate(3, 0, 0xFFFFF, 0x00, 0x9A);
+    set_gate(4, 0, 0xFFFFF, 0x00, 0x92);
     g_gdt_desc.Size = (sizeof(g_gdts) - 1);
     g_gdt_desc.Base = (uint32_t*) g_gdts;
     x86_GDT_Load(&g_gdt_desc, 0x08, 0x10);

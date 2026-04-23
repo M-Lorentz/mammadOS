@@ -53,4 +53,4 @@ typedef struct {
     uint64_t Align;
 } __attribute__((packed)) ELF_ProgramHeader;
 
-void LoadKernelELF(char* path, device* dev, uint32_t* ELFLoadAddr, void** KernelLoadAddr);
+void LoadKernelELF(char* path, uint8_t drive_num, uint32_t* ELFLoadAddr, void** KernelLoadAddr);
