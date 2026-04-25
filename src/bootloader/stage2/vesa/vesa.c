@@ -4,6 +4,7 @@
 
 int biggest = 0;
 extern PSFU_Header psfu_header;
+extern PSF1_Header psf1_header;
 extern vbe_mode_info_structure vmis;
 extern uint8_t* glyph_data;
 
@@ -11,7 +12,7 @@ extern uint8_t* glyph_data;
 extern vbe_mode_info_structure vmis;
  
 void VESA_init (EDID* edid, uint8_t drive_num) {
-    Entry* entry = OpenFile("/font12.psfu", drive_num);
+    Entry* entry = OpenFile("/Greek-TerminusBold22x11.psf", drive_num);
     ReadFile(entry, glyph_data, drive_num);
     memcpy(&psfu_header, glyph_data, sizeof(psfu_header));
     glyph_data += sizeof(psfu_header);
@@ -42,7 +43,7 @@ void get_VESA_modes (vbe_info_structure* vis) {
 void change_VESA_mode() {
     set_VESA_mode(biggest | 0x4000);
     uint32_t color = 0x001B1922;
-    uint32_t total_pixels = (vmis.pitch / 4) * vmis.height;
+    uint32_t total_pixels = vmis.width * vmis.height;
     fill_screen(color, (uint32_t*) vmis.framebuffer, total_pixels);
 }
 

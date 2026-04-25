@@ -2,6 +2,10 @@
 #include <video/vbe.h>
 #include <bootparams.h>
 #include <memory.h>
+#include "arch/x86_64/idt.h"
+#include "arch/x86_64/isr.h"
+#include "arch/x86_64/irq.h"
+#include "arch/x86_64/irq_handlers/handlers.h"
 
 extern vbe_mode_info_structure vmis;
 extern PSFU_Header psfu_header;
@@ -14,12 +18,12 @@ void __attribute__((sysv_abi)) kmain() {
     memcpy(&vmis, &(bp->vmis), sizeof(vmis));
     memcpy(&psfu_header, &(bp->psfu_header), sizeof(psfu_header));
 
+    clear_screen();
+    printf("!!!!!! Hello from \"MAMMAD OS\" 64-bit kernel !!!!!!\n\n");
 
-    uint32_t color = 0x001B1922;
-    uint32_t total_pixels = vmis.width * vmis.height;
-    glyph_data += psfu_header.headersize;
-    fill_screen64(color, (uint32_t*) vmis.framebuffer, total_pixels);
+    IDT_Init();
+    ISR_Init();
+    IRQ_Init();
 
-    printf("!!!!!! Hello from MAMMAD OS 64 bit !!!!!!");
     while(1);
 }

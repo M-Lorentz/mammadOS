@@ -1,6 +1,6 @@
 #include <stddef.h>
 #include <video/vbe.h>
-#include <io.h>
+#include <io64.h>
 #include "isr.h"
 #include "idt.h"
 
@@ -42,36 +42,36 @@ static const char* const g_Exceptions[] = {
 };
 
 void ISR_Init() {
-    x86_ISR_SetGates();
+    ISR_SetGates();
     for (int i = 0;i < 256;i++) {
-        x86_IDT_EnableGate(i);
+        IDT_EnableGate(i);
     }
 }
 
-void x86_ISR_Handler(Pushed_Regs* regs) {
+void ISR_Handler(Pushed_Regs* regs) {
     if(g_ISRHandlers[regs->interrupt] != NULL)
         g_ISRHandlers[regs->interrupt](regs);
 
     else if(regs->interrupt >= 32)
-        printf("Fuck this Interrupt: %d, Not handled!", regs->interrupt);
+        printf("Fuck this Interrupt: %llu, Not handled!", regs->interrupt);
 
     else {
-        printf("Fuck this Exeption: %d Which means: %s\n", regs->interrupt, g_Exceptions[regs->interrupt]);
+        printf("Fuck this Exeption: %llu Which means: %s\n", regs->interrupt, g_Exceptions[regs->interrupt]);
 
-        printf("  eax=%x  ebx=%x  ecx=%x  edx=%x  esi=%x  edi=%x\n",
-               regs->eax, regs->ebx, regs->ecx, regs->edx, regs->esi, regs->edi);
+        printf("  rax=%llx  rbx=%llx  rcx=%llx  rdx=%llx  rsi=%llx  rdi=%llx\n",
+               regs->rax, regs->rbx, regs->rcx, regs->rdx, regs->rsi, regs->rdi);
 
-        printf("  esp=%x  ebp=%x  eip=%x  eflags=%x  cs=%x  ss=%x\n",
-               regs->esp, regs->ebp, regs->eip, regs->eflags, regs->cs, regs->ss);
+        printf("  esp=%llx  ebp=%llx  eip=%llx  eflags=%llx  cs=%llx  ss=%llx\n",
+               regs->rsp, regs->rbp, regs->rip, regs->rflags, regs->cs, regs->ss);
 
-        printf("  interrupt=%x  errorcode=%x\n", regs->interrupt, regs->error);
+        printf("  interrupt=%llx  errorcode=%llx  CR2=%llx\n", regs->interrupt, regs->error, regs->cr2);
 
         printf("KERNEL PANIC!!!\n");
         panic();
     }
 }
 
-void x86_Set_Interrupt_Handler(int interrupt, ISRHandler handler) {
+void Set_Interrupt_Handler(int interrupt, ISRHandler handler) {
     g_ISRHandlers[interrupt] = handler;
-    x86_IDT_EnableGate(interrupt);
+    IDT_EnableGate(interrupt);
 }

@@ -2,6 +2,7 @@
 
 vbe_mode_info_structure vmis;
 PSFU_Header psfu_header;
+PSF1_Header psf1_header;
 uint8_t* glyph_data = (uint8_t*) 0x70000;
 
 uint16_t x_pos = 0;
@@ -31,6 +32,13 @@ void put_char(unsigned char c, int x, int y, uint32_t fg_color) {
     }
 }
 
+void clear_screen() {
+    uint32_t color = 0x001B1922;
+    uint32_t total_pixels = vmis.width * vmis.height;
+    glyph_data += psfu_header.headersize;
+    fill_screen64(color, (uint64_t*) vmis.framebuffer, total_pixels);
+}
+
 void putc(const char chr) {
     switch (chr) {
         case '\n':
@@ -41,11 +49,11 @@ void putc(const char chr) {
             x_pos += 4;
             break;
         default:
-            if ((vmis.width / 13) == x_pos) {
+            if ((vmis.width / 12) == x_pos) {
                 x_pos = 0;
                 y_pos++;
             }
-            put_char(chr, 13 * x_pos, 25 * y_pos, 0x00FFFFFF);
+            put_char(chr, 12 * x_pos + 5, 24 * y_pos + 4, 0x00FFFFFF);
             x_pos++;
             break;
     }

@@ -82,7 +82,8 @@ void VESA_init (EDID* edid, uint8_t drive_num);
 void get_VESA_modes (vbe_info_structure* vis);
 void change_VESA_mode();
 void fill_screen(uint32_t color, uint32_t* fb, uint32_t total_pixels);
-void fill_screen64(uint32_t color, uint32_t* fb, uint32_t total_pixels);
+void fill_screen64(uint32_t color, uint64_t* fb, uint32_t total_pixels);
+void clear_screen();
 
 
 void put_c(const char chr);

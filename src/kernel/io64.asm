@@ -1,6 +1,6 @@
 section .text
-global x86_outb
-x86_outb:
+global outb
+outb:
     [bits 64]
     xor ax, ax
     mov dx, di
@@ -9,32 +9,32 @@ x86_outb:
     ret
 
 
-global x86_outl
-x86_outl:
+global outl
+outl:
     [bits 64]
     mov dx, di
     mov eax, esi
     out dx, eax
     ret
 
-global x86_inb
-x86_inb:
+global inb
+inb:
     [bits 64]
     xor eax, eax
     mov dx, di
     in al, dx
     ret
 
-global x86_inw
-x86_inw:
+global inw
+inw:
     [bits 64]
     xor eax, eax
     mov dx, di
     in ax, dx
     ret
 
-global x86_insw
-x86_insw:
+global insw
+insw:
     [bits 64]
     ; 1st param is in edi
     ; 2nd param is in esi
@@ -43,8 +43,8 @@ x86_insw:
     rep insw
     ret
 
-global x86_inl
-x86_inl:
+global inl
+inl:
     [bits 64]
     mov dx, di
     in eax, dx
@@ -52,5 +52,6 @@ x86_inl:
 
 global panic
 panic:
+    [bits 64]
     cli
     hlt

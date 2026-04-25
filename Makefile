@@ -16,8 +16,7 @@ $(BUILD_DIR)/disk.img: bootloader kernel
 	@$(COPY) $(BUILD_DIR)/disk.img $(BUILD_DIR)/kernel.elf
 	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font12.psfu
 	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font8.psfu
-	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/font16.psfu
-	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/cp850-8x16.psf
+	@$(COPY) $(BUILD_DIR)/disk.img ./fonts/Greek-TerminusBold22x11.psf
 	@$(COPY) $(BUILD_DIR)/disk.img ./test.txt
 
 # # # # # # # # # #

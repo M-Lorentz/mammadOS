@@ -1,11 +1,11 @@
-[bits 32]
+[bits 64]
 
-extern x86_ISR_Handler
+extern ISR_Handler
 
 %macro ISR_NOERR 1
 
-global x86_ISR%1
-x86_ISR%1:
+global ISR%1
+ISR%1:
     push 0
     push %1
     jmp common_isr
@@ -14,21 +14,28 @@ x86_ISR%1:
 
 %macro ISR_ERR 1
 
-global x86_ISR%1
-x86_ISR%1:
+global ISR%1
+ISR%1:
     push %1
     jmp common_isr
 
 %endmacro
 
 %include "arch/x86_64/big_isr.inc"
+%include "macros.inc"
 
 common_isr:
-    pusha       ; push some shit regs: eax, ecx, edx, ebx, esp, ebp, esi, edi
+    pushaq
 
-    push esp
-    call x86_ISR_Handler
-    add esp, 4
-    popa
-    add esp, 8
-    iret
+    mov rax, cr2
+    push rax
+
+    mov rdi, rsp
+    call ISR_Handler
+
+    pop rax
+
+    popaq
+    add rsp, 16
+
+    iretq

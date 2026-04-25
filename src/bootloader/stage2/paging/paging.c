@@ -17,9 +17,9 @@ void map_page(uint64_t paddr, uint64_t vaddr) {
     uint32_t pdt_index = (vaddr >> 21) & 0x1FF;
     uint32_t pt_index = (vaddr >> 12) & 0x1FF;
 
-    printf("pdpt_index: %x\tpdt_index: %x\t pt_index: %x\n", pdpt_index, pdt_index, pt_index);
+    // printf("pdpt_index: %x\tpdt_index: %x\t pt_index: %x\n", pdpt_index, pdt_index, pt_index);
 
-    printf("required_tables: %u \t size_in_page: %u\n", required_tables, size_in_page);
+    // printf("required_tables: %u \t size_in_page: %u\n", required_tables, size_in_page);
 
     PDPT[pdpt_index] = ((uint64_t) fb_PDT & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
     
