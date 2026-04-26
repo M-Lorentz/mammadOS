@@ -6,24 +6,56 @@
 #include "arch/x86_64/isr.h"
 #include "arch/x86_64/irq.h"
 #include "arch/x86_64/irq_handlers/handlers.h"
+#include <memdef.h>
+#include <memdetect.h>
+#include <cpu/cpu.h>
 
 extern vbe_mode_info_structure vmis;
 extern PSFU_Header psfu_header;
 extern uint8_t* glyph_data;
 
+uint32_t print_mem_map(uint16_t mem_region_count, MemoryInfo mem_info);
+
 void __attribute__((sysv_abi)) kmain() {
-    BootParams* bp = (BootParams*) 0x60000;
+    // get boot parameteres
+    BootParams* bp = (BootParams*) BOOT_PARAMS_ADDR;
 
     // setup vbe_mode_info_structure and psfu_header
     memcpy(&vmis, &(bp->vmis), sizeof(vmis));
     memcpy(&psfu_header, &(bp->psfu_header), sizeof(psfu_header));
 
+    // set up screen
     clear_screen();
     printf("!!!!!! Hello from \"MAMMAD OS\" 64-bit kernel !!!!!!\n\n");
+    printf("Selected highest resolution:   %dx%d\n", vmis.width, vmis.height);
 
+    // set up IDT, ISR, IRQ
     IDT_Init();
     ISR_Init();
     IRQ_Init();
+    printf("Kernel IDT, ISR, IRQ initialized\n");
+
+    // print memory map that we got from bios
+    printf("\nUsable emory map:\n");
+    uint32_t total_mem = print_mem_map(bp->mem_map_count, bp->mem_info);
+    printf("Total usable memory: %d\n\n", total_mem);
+    
+    // list cpu features
+    list_cpu_features(&(bp->cpu_features));   
 
     while(1);
 }
+
+uint32_t print_mem_map(uint16_t mem_region_count, MemoryInfo mem_info) {
+    uint64_t total = 0;
+    for(int i = 0;i < mem_region_count;i++) {
+        if(mem_info.map[i].Type == 1) {
+            total += mem_info.map[i].Length;
+            printf("\tBase: %llp\tSize: %llp\n", mem_info.map[i].Base, mem_info.map[i].Length/*, mem_info.map[i].Type*/);
+        } else if (mem_info.map[i].Type == 5) {
+            printf("!!!!!!!! Found BAD memory at: \tBase: %llp\tSize: %llp\n", mem_info.map[i].Base, mem_info.map[i].Length);
+        }
+    }
+    return (total / 0x100000 + 1);
+}
+

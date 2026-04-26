@@ -1,6 +1,6 @@
 #include <stddef.h>
 #include <video/vbe.h>
-#include <io64.h>
+#include <io/io64.h>
 #include "isr.h"
 #include "idt.h"
 

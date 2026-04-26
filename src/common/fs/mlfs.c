@@ -3,9 +3,10 @@
 #include <disk/bios/bios.h>
 #include <vbe.h>
 #include <memory.h>
+#include <memdef.h>
 
-Root_Entries* g_entries = (Root_Entries*) 0x20000;
-MLFS_Header* g_BootHeader = (MLFS_Header*) 0x20200;
+Root_Entries* g_entries = (Root_Entries*) ROOT_ENTRIES_ADDR;
+MLFS_Header* g_BootHeader = (MLFS_Header*) BOOT_HEADER_ADDR;
 
 bool FindEntry(char* name, Entry* entry, uint8_t drive_num) {
     if(strncmp(g_BootHeader->mlfs_magic_word, "SFLM", 4) != 0) {

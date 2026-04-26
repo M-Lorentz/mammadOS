@@ -12,7 +12,7 @@ extern uint8_t* glyph_data;
 extern vbe_mode_info_structure vmis;
  
 void VESA_init (EDID* edid, uint8_t drive_num) {
-    Entry* entry = OpenFile("/Greek-TerminusBold22x11.psf", drive_num);
+    Entry* entry = OpenFile("/Greek-TerminusBold20x10.psf", drive_num);
     ReadFile(entry, glyph_data, drive_num);
     memcpy(&psfu_header, glyph_data, sizeof(psfu_header));
     glyph_data += sizeof(psfu_header);
@@ -27,17 +27,20 @@ void VESA_init (EDID* edid, uint8_t drive_num) {
 
 void get_VESA_modes (vbe_info_structure* vis) {
     int i = 1;
-    while (vis->video_modes[i] & 0xFFFF) {
-        if(get_VESA_mode_info(vis->video_modes[i], &vmis)) {
-            if (vmis.height == 800 && vmis.width == 1280 && vmis.bpp == 32) {
+    uint16_t biggest_width = 0;
+    vbe_mode_info_structure vmis_check;
+    while (vis->video_modes[i] != 0xFFFF) {
+        if(get_VESA_mode_info(vis->video_modes[i], &vmis_check)) {
+            if (vmis_check.width > biggest_width && vmis_check.bpp == 32) {
                 biggest = vis->video_modes[i];
-                return;
+                biggest_width = vmis_check.width;
             }
+        } else {
+            panic();
         }
         i++;
     }
-    printf("There is no 32 bit mode!\n");
-    panic();
+    get_VESA_mode_info(biggest, &vmis);
 }
 
 void change_VESA_mode() {

@@ -1,13 +1,14 @@
 #include "paging.h"
+#include <memdef.h>
 #include <memory.h>
 #include <video/vbe.h>
 
-uint64_t* PML4T = (uint64_t*) 0x50000;
-uint64_t* PDPT = (uint64_t*) 0x51000;
-uint64_t* PDT = (uint64_t*) 0x52000;
-uint64_t* PT = (uint64_t*) 0x53000;
-uint64_t* fb_PDT = (uint64_t*) 0x54000;
-uint64_t* fb_PT = (uint64_t*) 0x55000;
+uint64_t* PML4T = (uint64_t*) PML4T_ADDR;
+uint64_t* PDPT = (uint64_t*) PDPT_ADDR;
+uint64_t* PDT = (uint64_t*) PDT_ADDR;
+uint64_t* PT = (uint64_t*) PT_ADDR;
+uint64_t* fb_PDT = (uint64_t*) fb_PDT_ADDR;
+uint64_t* fb_PT = (uint64_t*) fb_PT_ADDR;
 
 uint32_t size_in_page;
 uint32_t required_tables;

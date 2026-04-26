@@ -10,17 +10,15 @@
 #include <elf/elf.h>
 #include <memory.h>
 #include <video/vbe.h>
+#include <memdef.h>
 
-
-uint64_t calculate_mem(uint16_t memRegionCount);
 void set_gate_64(int index, uint64_t base, uint32_t limit, uint8_t flags, uint8_t access);
 
 uint32_t* KernelLoadAddr;
-uint32_t* ELFLoadAddr = (uint32_t*) 0x30000; // Free memory
-BootParams* boot_params = (BootParams*) 0x60000;
+uint32_t* ELFLoadAddr = (uint32_t*) KERNEL_ELF_ADDR; // Free memory
+BootParams* boot_params = (BootParams*) BOOT_PARAMS_ADDR;
 
 typedef void (*Kernel)(GDT64_Descriptor* gdt_desc);
-MemoryInfo g_mem_info;
 
 GDT64_Descriptor g_gdt64_desc;
 GDTEntry g_gdt64[3];
@@ -39,9 +37,8 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     change_VESA_mode();
 
     // Get memory map
-    uint16_t memRegionCount = GetMemoryMap(&g_mem_info);
-    uint32_t memSize = calculate_mem(memRegionCount);
-    printf("--> Total usable memory: %u MB\n", memSize);
+    MemoryInfo mem_info;
+    uint16_t memRegionCount = GetMemoryMap(&mem_info);
 
     // Load the kernel with beautiful MLFS+
     LoadKernelELF("/kernel.elf", drive_num, ELFLoadAddr, (void**) &KernelLoadAddr);
@@ -50,24 +47,21 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     GDT_Init();
     IDT_Init();
     ISR_Init();
-    printf("--> GDT & IDT & ISR Initialized\n");
+    printf("--> booloader GDT & IDT & ISR Initialized\n");
 
     // CPU Identification
     char vendor[13];
-    get_cpu_vendor(vendor);
+    cpuid_vendor(vendor);
     vendor[12] = '\0';
     printf("--> Cpu Vendor: '%s'\n",vendor);
-    CPU_FEAT features;
-    get_cpu_features(&features);
-    list_cpu_features(&features);   
-    
+    CPU_FEAT cpu_features;
+    cpuid_features(&cpu_features);
+
+    // check for long mode
     if (!check_long_mode()) {
         printf("##### > 64 bit long mode is not supported!\n");
         return 0;
     }
-
-    // Check for ahci
-    // HBA_MEM_REGS* hba_mem = find_ahci_controllers();
 
     // Initializing paging
     Paging_Init(vmis.framebuffer, (vmis.width * vmis.height * (vmis.bpp/8)));
@@ -81,23 +75,17 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     g_gdt64_desc.Base = (uint64_t*) g_gdt64;
     g_gdt64_desc.limit = (sizeof(g_gdt64) - 1);
 
-    memcpy(&(boot_params->mem_info), &g_mem_info, sizeof(MemoryInfo));
+    // fill the boot parameters
+    memcpy(&(boot_params->mem_info), &mem_info, sizeof(MemoryInfo));
     memcpy(&(boot_params->vmis), &vmis, sizeof(vbe_mode_info_structure));
     memcpy(&(boot_params->psfu_header), &psfu_header, sizeof(PSFU_Header));
+    memcpy(&(boot_params->mem_map_count), &memRegionCount, sizeof(uint16_t));
+    memcpy(&(boot_params->cpu_features), &cpu_features, sizeof(CPU_FEAT));
 
+    // call kernel entry
     Kernel Kmain = (Kernel) KernelLoadAddr;
     Kmain(&g_gdt64_desc);
     return 0;
-}
-
-uint64_t calculate_mem(uint16_t memRegionCount) {
-    uint64_t total = 0;
-    for(int i = 0;i < memRegionCount;i++) {
-        if(g_mem_info.map[i].Type == 1)
-            total += g_mem_info.map[i].Length;
-        // printf("%llp\t%llp\t%p\n", g_mem_info.map[i].Base, g_mem_info.map[i].Length, g_mem_info.map[i].Type);
-    }
-    return (total / 0x100000 + 1);
 }
 
 void set_gate_64(int index, uint64_t base, uint32_t limit, uint8_t flags, uint8_t access) {

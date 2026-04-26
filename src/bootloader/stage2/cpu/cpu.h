@@ -9,9 +9,6 @@ typedef struct {
 
 void __attribute__((cdecl)) cpuid_vendor(void* buffer);
 void __attribute__((cdecl)) cpuid_features(CPU_FEAT* features);
-void get_cpu_vendor(char* vendor);
-void get_cpu_features(CPU_FEAT* features);
-void list_cpu_features(CPU_FEAT* features);
 int  check_long_mode();
 
 // Vendor strings from CPUs.

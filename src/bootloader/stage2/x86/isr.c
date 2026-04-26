@@ -66,7 +66,7 @@ void x86_ISR_Handler(Pushed_Regs* regs) {
 
         printf("  interrupt=%x  errorcode=%x\n", regs->interrupt, regs->error);
 
-        printf("KERNEL PANIC!!!\n");
+        printf("BOOTLOADER PANIC!!!\n");
         panic();
     }
 }

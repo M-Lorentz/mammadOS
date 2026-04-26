@@ -75,17 +75,6 @@ const char* CPU_FEATURES_EDX[] = {
     "PBE"
 };
 
-void get_cpu_vendor(char* vendor) {
-    cpuid_vendor(vendor);
-}
-
-void get_cpu_features(CPU_FEAT* features) {
-   cpuid_features(features);
-}
-
-#define EBX_FEATURE_NUM 4
-#define ECX_FEATURE_NUM 31
-#define EDX_FEATURE_NUM 30
 void list_cpu_features(CPU_FEAT* features) {
     printf("CPU features: ");
     for (int i = 0;i < EBX_FEATURE_NUM;i++)
