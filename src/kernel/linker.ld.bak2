@@ -1,0 +1,41 @@
+ENTRY(k_entry)
+OUTPUT_FORMAT(elf64-x86-64)
+OUTPUT_ARCH(i386:x86-64)
+phys = 0x100000;
+kernel_higher_half = 0xFFFFFFFF80000000;
+
+SECTIONS
+{
+    . = phys;
+
+    .entry : {
+        __entry_start = .;
+        *(.entry)
+    }
+
+    . += kernel_higher_half;
+
+    .text ALIGN(4K): AT (ADDR (.text) - kernel_higher_half){
+        __text_start = .;
+        *(.text)
+    }
+
+    .data ALIGN(4K): AT (ADDR (.data) - kernel_higher_half){
+        __data_start = .;
+        *(.data)
+    }
+
+    .rodata ALIGN(4K): AT (ADDR (.rodata) - kernel_higher_half){
+        __rodata_start = .;
+        *(.rodata)
+    }
+
+    .bss ALIGN(4K): AT (ADDR (.bss) - kernel_higher_half){
+        __bss_start = .;
+        *(COMMON)
+        *(.bss)
+    }
+    
+    kernel_end = .;
+    kernel_end_phys = . - kernel_higher_half;
+}

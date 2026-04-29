@@ -1,5 +1,5 @@
 #include "pic.h"
-#include "idt.h"
+#include "../idt.h"
 #include <io/io64.h>
 
 // PIC ports

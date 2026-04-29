@@ -9,6 +9,7 @@
 #include <memdef.h>
 #include <memdetect.h>
 #include <cpu/cpu.h>
+#include "arch/x86_64/apic/apic.h"
 
 extern vbe_mode_info_structure vmis;
 extern PSFU_Header psfu_header;
@@ -41,7 +42,9 @@ void __attribute__((sysv_abi)) kmain() {
     printf("Total usable memory: %d\n\n", total_mem);
     
     // list cpu features
-    list_cpu_features(&(bp->cpu_features));   
+    // list_cpu_features(&(bp->cpu_features));   
+    if (is_apic_supported(&(bp->cpu_features)))
+        printf("APIC base: %p\n", (void*) get_apic_addr());
 
     while(1);
 }

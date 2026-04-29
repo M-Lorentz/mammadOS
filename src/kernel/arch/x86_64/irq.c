@@ -1,5 +1,5 @@
 #include "irq.h"
-#include "pic.h"
+#include "pic/pic.h"
 #include "isr.h"
 #include "irq_handlers/handlers.h"
 #include <video/vbe.h>

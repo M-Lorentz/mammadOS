@@ -88,3 +88,7 @@ void list_cpu_features(CPU_FEAT* features) {
             printf("%s, ", CPU_FEATURES_EDX[i]);
     printf("\n");
 }
+
+bool is_apic_supported (CPU_FEAT* features) {
+    return ((features->edx & CPUID_FEAT_EDX_APIC) != 0);
+}
