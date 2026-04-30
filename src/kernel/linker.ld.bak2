@@ -1,7 +1,7 @@
 ENTRY(k_entry)
 OUTPUT_FORMAT(elf64-x86-64)
 OUTPUT_ARCH(i386:x86-64)
-phys = 0x100000;
+phys = 0x700;
 kernel_higher_half = 0xFFFFFFFF80000000;
 
 SECTIONS

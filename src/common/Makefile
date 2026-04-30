@@ -10,7 +10,7 @@ ASMOBJFILES_x86=$(patsubst %.asm, $(BUILD_DIR)/common/x86/asm/%.obj, $(ASMFILES)
 COBJFILES_x86_64=$(patsubst %.c, $(BUILD_DIR)/common/x86_64/c/%.obj, $(CFILES))
 ASMOBJFILES_x86_64=$(patsubst %.asm, $(BUILD_DIR)/common/x86_64/asm/%.obj, $(ASMFILES))
 CFLAGS_i686=-std=c99 -g -ffreestanding -nostdlib -Wall -I. -I./video/
-CFLAGS_x86_64=-std=c99 -g -mno-red-zone -ffreestanding -nostdlib -Wall -I. -I./video/
+CFLAGS_x86_64=-std=c99 -g -mno-red-zone -mcmodel=kernel -fno-pic -fno-pie -ffreestanding -nostdlib -Wall -I. -I./video/
 
 .PHONY: all common clean always
 
@@ -34,4 +34,4 @@ $(BUILD_DIR)/common/x86_64/c/%.obj: %.c
 
 $(BUILD_DIR)/common/x86_64/asm/%.obj: %.asm
 	@mkdir -p $(@D)
-	$(ASM) -f elf64 -o $@ $<
+	$(ASM) -f elf64 -F dwarf -o $@ $<

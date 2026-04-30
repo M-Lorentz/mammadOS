@@ -12,8 +12,13 @@
 #include "arch/x86_64/apic/apic.h"
 
 extern vbe_mode_info_structure vmis;
+extern uintptr_t framebuffer;
 extern PSFU_Header psfu_header;
 extern uint8_t* glyph_data;
+extern uintptr_t kernel_end;
+extern uintptr_t kernel_end_phys;
+extern uintptr_t kernel_start;
+extern uintptr_t kernel_start_phys;
 
 uint32_t print_mem_map(uint16_t mem_region_count, MemoryInfo mem_info);
 
@@ -22,6 +27,7 @@ void __attribute__((sysv_abi)) kmain() {
     BootParams* bp = (BootParams*) BOOT_PARAMS_ADDR;
 
     // setup vbe_mode_info_structure and psfu_header
+    framebuffer = bp->vmis.framebuffer + 0xffffffff00000000;
     memcpy(&vmis, &(bp->vmis), sizeof(vmis));
     memcpy(&psfu_header, &(bp->psfu_header), sizeof(psfu_header));
 
@@ -30,6 +36,9 @@ void __attribute__((sysv_abi)) kmain() {
     printf("!!!!!! Hello from \"MAMMAD OS\" 64-bit kernel !!!!!!\n\n");
     printf("Selected highest resolution:   %dx%d\n", vmis.width, vmis.height);
 
+    printf("kernel_start: %llp\n", &kernel_start);
+    printf("kernel_end: %llp\n\n", &kernel_end);
+
     // set up IDT, ISR, IRQ
     IDT_Init();
     ISR_Init();
@@ -37,14 +46,18 @@ void __attribute__((sysv_abi)) kmain() {
     printf("Kernel IDT, ISR, IRQ initialized\n");
 
     // print memory map that we got from bios
-    printf("\nUsable emory map:\n");
+    printf("\nUsable memory map:\n");
     uint32_t total_mem = print_mem_map(bp->mem_map_count, bp->mem_info);
     printf("Total usable memory: %d\n\n", total_mem);
     
     // list cpu features
-    // list_cpu_features(&(bp->cpu_features));   
-    if (is_apic_supported(&(bp->cpu_features)))
-        printf("APIC base: %p\n", (void*) get_apic_addr());
+    list_cpu_features(&(bp->cpu_features));   
+    if (is_apic_supported(&(bp->cpu_features))) {
+        uintptr_t apic_addr = (uintptr_t) get_apic_addr();
+        printf("APIC base: %p\n", (void*) apic_addr);
+        // uint32_t* svt = (uint32_t*) ((uint64_t) apic_addr + 0xF0);
+        // printf("SVT: %x\n", *svt);
+    }
 
     while(1);
 }

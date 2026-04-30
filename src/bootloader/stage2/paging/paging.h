@@ -20,3 +20,4 @@ void __attribute__((cdecl)) enable_PAE();
 void __attribute__((cdecl)) set_LME();
 void __attribute__((cdecl)) enable_Paging();
 void Paging_Init(uint32_t fb, uint32_t fb_size);
+uint32_t* V2P (uint64_t vaddr);

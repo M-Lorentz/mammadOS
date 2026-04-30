@@ -61,7 +61,7 @@ void ISR_Handler(Pushed_Regs* regs) {
         printf("  rax=%llx  rbx=%llx  rcx=%llx  rdx=%llx  rsi=%llx  rdi=%llx\n",
                regs->rax, regs->rbx, regs->rcx, regs->rdx, regs->rsi, regs->rdi);
 
-        printf("  esp=%llx  ebp=%llx  eip=%llx  eflags=%llx  cs=%llx  ss=%llx\n",
+        printf("  rsp=%llx  rbp=%llx  rip=%llx  rflags=%llx  cs=%llx  ss=%llx\n",
                regs->rsp, regs->rbp, regs->rip, regs->rflags, regs->cs, regs->ss);
 
         printf("  interrupt=%llx  errorcode=%llx  CR2=%llx\n", regs->interrupt, regs->error, regs->cr2);

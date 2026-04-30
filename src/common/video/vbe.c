@@ -2,6 +2,7 @@
 #include <memdef.h>
 
 vbe_mode_info_structure vmis;
+uintptr_t framebuffer;
 PSFU_Header psfu_header;
 PSF1_Header psf1_header;
 uint8_t* glyph_data = (uint8_t*) GLYPH_DATA_ADDR;
@@ -10,9 +11,9 @@ uint16_t x_pos = 0;
 uint16_t y_pos = 0;
 
 void put_pixel(int x, int y, uint32_t color) {
-    uintptr_t fb = vmis.framebuffer;
-
-    uint8_t* addr = (uint8_t*)fb + (y * vmis.pitch) + (x * (vmis.bpp / 8));
+    // uintptr_t fb = framebuffer;
+//
+    uint8_t* addr = (uint8_t*)framebuffer + (y * vmis.pitch) + (x * (vmis.bpp / 8));
 
     *(uint32_t*)addr = color;
 }
@@ -37,7 +38,7 @@ void clear_screen() {
     uint32_t color = 0x001B1922;
     uint32_t total_pixels = vmis.width * vmis.height;
     glyph_data += psfu_header.headersize;
-    fill_screen64(color, (uint64_t*) vmis.framebuffer, total_pixels);
+    fill_screen64(color, (uint64_t*) framebuffer, total_pixels);
 }
 
 void putc(const char chr) {

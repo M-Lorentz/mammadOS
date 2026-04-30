@@ -24,7 +24,7 @@ LM64:
     cli
     
     ; new stack
-    mov rsp, 0x80000
+    mov rsp, 0xFFFFFFFFC0200000
 
     mov ax, DATA
     mov ds, ax

@@ -24,9 +24,9 @@ GDT64_Descriptor g_gdt64_desc;
 GDTEntry g_gdt64[3];
 
 extern vbe_mode_info_structure vmis;
+extern uintptr_t framebuffer;
 extern PSFU_Header psfu_header;
 EDID edid;
-
 
 int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     // Initialize MLFS+ with BIOS   (I'll use drivers for ATA, AHCI and other in kernel)
@@ -35,19 +35,18 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     VESA_init(&edid, drive_num);
     get_VESA_modes(vbe);
     change_VESA_mode();
+    framebuffer = vmis.framebuffer;
 
     // Get memory map
     MemoryInfo mem_info;
     uint16_t memRegionCount = GetMemoryMap(&mem_info);
 
+    // Initializing paging
+    Paging_Init(vmis.framebuffer, (vmis.width * vmis.height * (vmis.bpp/8)));
+    printf("--> IA32e Paging is Initialized\n");
+
     // Load the kernel with beautiful MLFS+
     LoadKernelELF("/kernel.elf", drive_num, ELFLoadAddr, (void**) &KernelLoadAddr);
-
-    // ISR, IDT, GDT for bootloader
-    GDT_Init();
-    IDT_Init();
-    ISR_Init();
-    printf("--> booloader GDT & IDT & ISR Initialized\n");
 
     // CPU Identification
     char vendor[13];
@@ -63,9 +62,11 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
         return 0;
     }
 
-    // Initializing paging
-    Paging_Init(vmis.framebuffer, (vmis.width * vmis.height * (vmis.bpp/8)));
-    printf("--> IA32e Paging is Initialized\n");
+    // ISR, IDT, GDT for bootloader
+    GDT_Init();
+    IDT_Init();
+    ISR_Init();
+    printf("--> booloader GDT & IDT & ISR Initialized\n");
 
     // Setting up 64 bit GDT for LM
     set_gate_64(0, 0, 0, 0, 0);

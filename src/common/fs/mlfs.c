@@ -100,9 +100,14 @@ void ReadFile(Entry* entry, void* buffer, uint8_t drive_num) {
     if((entry->inode.flags & MLFS_FLAG_READABLE) == 0) {
         return;
     }
-    if(!disk_read(drive_num, entry->Info.file.blockStart, buffer, entry->Info.file.fileSizeInSector)) {
-        printf("failed to read file from disk!\n");
-        panic();
+
+    uint32_t size = entry->Info.file.fileSizeInSector;
+
+    for (int i = 0;i < size;i++) {
+        if(!disk_read(drive_num, entry->Info.file.blockStart + i, buffer + (i * g_BootHeader->mlfs_bps), 1)) {
+            printf("failed to read file from disk!\n");
+            panic();
+        }
     }
 }
 
