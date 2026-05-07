@@ -1,6 +1,6 @@
-#include <memdetect.h>
+#include "memdetect.h"
 
-int16_t GetMemoryMap(MemoryInfo* memInfo) {
+bool GetMemoryMap(MemoryInfo* memInfo) {
     Mem_Map mem;
     int16_t readSize, RegionCount = 0;
     uint32_t contID = 0;
@@ -10,18 +10,18 @@ int16_t GetMemoryMap(MemoryInfo* memInfo) {
 
         if (readSize < 20) {
             // printf("Memory map read failure");
-            return 0;
+            return false;
         }
 
-        memInfo->map[RegionCount].ACPI = mem.ACPI;
-        memInfo->map[RegionCount].Base = mem.Base;
-        memInfo->map[RegionCount].Length = mem.Length;
-        memInfo->map[RegionCount].Type = mem.Type;
+        memInfo->map[RegionCount].acpi = mem.acpi;
+        memInfo->map[RegionCount].base = mem.base;
+        memInfo->map[RegionCount].length = mem.length;
+        memInfo->map[RegionCount].type = mem.type;
 
         RegionCount++;
     }
     while (readSize > 0 && contID != 0);
 
-    memInfo->TotalMemoryBlocks = RegionCount;
-    return RegionCount;
+    memInfo->region_count = RegionCount;
+    return true;
 }

@@ -39,8 +39,8 @@ void LoadKernelELF(char* path, uint8_t drive_num, uint32_t* ELFLoadAddr, void** 
             continue;
         }
         uint64_t vAddr = (uint64_t) prg_header->SegmentVaddr;
-        printf("--> [ELF]: copied Program No: %d, from: %p to vAddr: %p Size: %lx \n", i, \
-                ((uint32_t)ELFLoadAddr + (uint32_t)prg_header->SegmentOffset), V2P(vAddr), prg_header->SegmentFileSize);
+        printf("--> [ELF]: copied Program No: %d, from: %p to vAddr: %llp Size: %lx \n", i, \
+                ((uint32_t)ELFLoadAddr + (uint32_t)prg_header->SegmentOffset), vAddr, prg_header->SegmentFileSize);
         memset(V2P(vAddr), 0, prg_header->SegmentMemorySize);
         memcpy(V2P(vAddr), (uint64_t*) ((uint64_t)ELFLoadAddr + (uint64_t)prg_header->SegmentOffset), prg_header->SegmentFileSize);
         prg_header = (ELF_ProgramHeader*) ((uint8_t*) prg_header + program_table_entry_size);

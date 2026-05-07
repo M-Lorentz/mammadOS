@@ -22,7 +22,7 @@ ISR%1:
 %endmacro
 
 %include "arch/x86_64/big_isr.inc"
-%include "macros.inc"
+%include "macros/macros.inc"
 
 common_isr:
     pushaq

@@ -7,8 +7,8 @@ typedef struct {
     int edx;
 } __attribute__((packed)) CPU_FEAT;
 
-void __attribute__((cdecl)) cpuid_vendor(void* buffer);
-void __attribute__((cdecl)) cpuid_features(CPU_FEAT* features);
+void cpuid_features(CPU_FEAT* features);
+void cpuid_vendor(void* buffer);
 int  check_long_mode();
 
 // Vendor strings from CPUs.

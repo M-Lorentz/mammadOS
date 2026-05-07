@@ -39,7 +39,10 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
 
     // Get memory map
     MemoryInfo mem_info;
-    uint16_t memRegionCount = GetMemoryMap(&mem_info);
+    if(!GetMemoryMap(&mem_info)) {
+        printf("couldn't get memory map!\n");
+        goto suicide;
+    }
 
     // Initializing paging
     Paging_Init(vmis.framebuffer, (vmis.width * vmis.height * (vmis.bpp/8)));
@@ -49,17 +52,15 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     LoadKernelELF("/kernel.elf", drive_num, ELFLoadAddr, (void**) &KernelLoadAddr);
 
     // CPU Identification
-    char vendor[13];
+    char vendor[13] = {0};
     cpuid_vendor(vendor);
-    vendor[12] = '\0';
-    printf("--> Cpu Vendor: '%s'\n",vendor);
     CPU_FEAT cpu_features;
     cpuid_features(&cpu_features);
 
     // check for long mode
     if (!check_long_mode()) {
         printf("##### > 64 bit long mode is not supported!\n");
-        return 0;
+        goto suicide;
     }
 
     // ISR, IDT, GDT for bootloader
@@ -80,13 +81,16 @@ int __attribute__((cdecl)) main(uint32_t drive_num, vbe_info_structure* vbe) {
     memcpy(&(boot_params->mem_info), &mem_info, sizeof(MemoryInfo));
     memcpy(&(boot_params->vmis), &vmis, sizeof(vbe_mode_info_structure));
     memcpy(&(boot_params->psfu_header), &psfu_header, sizeof(PSFU_Header));
-    memcpy(&(boot_params->mem_map_count), &memRegionCount, sizeof(uint16_t));
     memcpy(&(boot_params->cpu_features), &cpu_features, sizeof(CPU_FEAT));
+    memcpy(&(boot_params->cpu_vendor), vendor, sizeof(vendor));
 
     // call kernel entry
     Kernel Kmain = (Kernel) KernelLoadAddr;
     Kmain(&g_gdt64_desc);
-    return 0;
+
+suicide:
+    while(1)
+        __asm__ volatile ("hlt");
 }
 
 void set_gate_64(int index, uint64_t base, uint32_t limit, uint8_t flags, uint8_t access) {

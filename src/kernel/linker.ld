@@ -1,12 +1,11 @@
 ENTRY(k_entry)
 OUTPUT_FORMAT(elf64-x86-64)
 OUTPUT_ARCH(i386:x86-64)
-kernel_phys = 0x200000;
-trmapoline_off = 0x100000;
+kernel_phys = 0x400000;
+trmapoline_off = 0x500;
 kernel_off = 0xffffffffC0000000;
 
-SECTIONS
-{
+SECTIONS {
     . = trmapoline_off;
 
     .entry : {

@@ -12,6 +12,7 @@ uint64_t PDT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PT_LK[512] __attribute__((aligned(0x1000)));
 uint64_t PT_HK1[512] __attribute__((aligned(0x1000)));
 uint64_t PT_HK2[512] __attribute__((aligned(0x1000)));
+uint64_t PT_HK3[512] __attribute__((aligned(0x1000)));
 uint64_t fb_PDT[512] __attribute__((aligned(0x1000)));
 
 uint32_t size_in_page;
@@ -71,10 +72,11 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     memset(PT_LK, 0, PAGE_SIZE);    // Clear the tables
     memset(PT_HK1, 0, PAGE_SIZE);    // Clear the tables
     memset(PT_HK2, 0, PAGE_SIZE);    // Clear the tables
+    memset(PT_HK3, 0, PAGE_SIZE);    // Clear the tables
     memset(fb_PDT, 0, PAGE_SIZE);    // Clear the tables
     memset(fb_PT, 0, required_tables * PAGE_SIZE);    // Clear the tables
 
-    // Map lower half page tables
+    // Map bootloader page tables
     PML4T[0] = ((uint64_t) PDPT_LK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDPT_LK[0] = ((uint64_t) PDT_LK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDT_LK[0] = ((uint64_t) PT_LK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
@@ -88,13 +90,17 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     PDPT_HK[511] = ((uint64_t) PDT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDT_HK[0] = ((uint64_t) PT_HK1 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDT_HK[1] = ((uint64_t) PT_HK2 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
+    PDT_HK[2] = ((uint64_t) PT_HK3 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
 
     // fill higher half for kernel
-    for (int j = ENTRIES_PER_PAGE/2;j < ENTRIES_PER_PAGE;j++) {
-        PT_HK1[j] = (j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
+        PT_HK1[j] = (0x200000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
     }
     for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-        PT_HK2[j] = (0x200000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+        PT_HK2[j] = (0x400000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+    }
+    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
+        PT_HK3[j] = (0x600000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
     }
 
     // map vesa frambuffer

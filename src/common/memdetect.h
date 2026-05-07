@@ -1,6 +1,6 @@
 #pragma once
-
 #include <stdint.h>
+#include <stdbool.h>
 
 #define MAX_MEM_SHIT 64
 
@@ -13,16 +13,16 @@ enum {
 };
 
 typedef struct {
-    uint64_t Base;
-    uint64_t Length;
-    uint32_t Type;
-    uint32_t ACPI;
+    uint64_t base;
+    uint64_t length;
+    uint32_t type;
+    uint32_t acpi;
 } __attribute__((packed)) Mem_Map;
 
 typedef struct {
     Mem_Map map[MAX_MEM_SHIT];
-    uint32_t TotalMemoryBlocks;
+    uint32_t region_count;
 } MemoryInfo;
 
 int MemDetect(Mem_Map* map, uint32_t* ContId);
-int16_t GetMemoryMap(MemoryInfo* memInfo);
+bool GetMemoryMap(MemoryInfo* memInfo);
