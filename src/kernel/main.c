@@ -28,7 +28,7 @@ void __attribute__((sysv_abi)) kmain() {
     BootParams* bp = (BootParams*) BOOT_PARAMS_ADDR;
 
     // setup vbe_mode_info_structure and psfu_header
-    framebuffer = bp->vmis.framebuffer + 0xffffffff00000000;
+    framebuffer = bp->vmis.framebuffer + 0xffffff8000000000;
     memcpy(&vmis, &(bp->vmis), sizeof(vmis));
     memcpy(&psfu_header, &(bp->psfu_header), sizeof(psfu_header));
 
@@ -61,18 +61,36 @@ void __attribute__((sysv_abi)) kmain() {
         // printf("SVT: %x\n", *svt);
     }
 
-    printf("kernel off: %llp\n", &kernel_end - &kernel_end_phys);
+    printf("\n");
     pmm_init(&(bp->mem_info));
-    printf("pmm initialized!\n");
+    printf("PMM Initialized\n");
     void* x = pmm_alloc(1);
-    void* y = pmm_alloc(100);
-    printf("allocated 1 block at : %llp\n", x);
-    printf("allocated 100 blocks at : %llp\n", y);
-    pmm_free(x);
-    pmm_free(y);
-    printf("freed successfully i guess\n");
+    void* y = pmm_alloc(50);
+    void* z = pmm_alloc(1);
 
-    while(1);
+    printf("Allocated 1 block at : %llp\n", x);
+    printf("Allocated 100 blocks at : %llp\n", y);
+    printf("Allocated 1 blocks at : %llp\n", z);
+    // print_frees();
+    pmm_free(x);
+    // print_frees();
+    pmm_free(y);
+    void* c = pmm_alloc(10);
+    pmm_free(z);
+    void* f = pmm_alloc(30);
+    void* w = pmm_alloc(1);
+    printf("Allocated 10 blocks at : %llp\n", c);
+    printf("Allocated 300 blocks at : %llp\n", f);
+    printf("Allocated 1 blocks at : %llp\n", w);
+    pmm_free(w);
+    pmm_free(f);
+    pmm_free(c);
+    void* a = pmm_alloc(1024);
+    printf("Allocated 1024 blocks at : %llp\n", a);
+    pmm_free(a);
+
+    while(1)
+        __asm__ volatile ("hlt");
 }
 
 uint32_t print_mem_map(MemoryInfo mem_info) {

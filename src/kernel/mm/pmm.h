@@ -32,3 +32,4 @@ typedef struct {
 void pmm_init (MemoryInfo* mem_info);
 void* pmm_alloc (size_t block_num);
 void pmm_free (void* addr);
+void print_frees ();

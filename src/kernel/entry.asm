@@ -4,6 +4,7 @@ CR0_PG_ENABLE equ (1 << 31)
 CODE equ 0x08
 DATA equ 0x10
 
+default abs
 section .entry
 extern kmain
 
@@ -21,10 +22,10 @@ k_entry:
 
 [bits 64]
 LM64:
-    cli
+    ;cli
     
     ; new stack
-    mov rsp, 0xFFFFFFFFC0008000
+    mov rsp, 0xFFFFFF8000008000
 
     mov ax, DATA
     mov ds, ax
@@ -33,7 +34,8 @@ LM64:
     mov gs, ax
     mov ss, ax
 
-    call kmain
+    mov rax, strict qword kmain
+    call rax
     
 .halt:
     jmp .halt

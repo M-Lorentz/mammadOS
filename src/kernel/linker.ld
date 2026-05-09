@@ -3,7 +3,7 @@ OUTPUT_FORMAT(elf64-x86-64)
 OUTPUT_ARCH(i386:x86-64)
 kernel_phys = 0x400000;
 trmapoline_off = 0x500;
-kernel_off = 0xffffffffC0000000;
+kernel_off = 0xffffff8000000000;
 
 SECTIONS {
     . = trmapoline_off;

@@ -20,8 +20,8 @@ block_entry_table* entries;
 void* mem;
 allocated_block* allocated_blocks_base;
 free_block* free_blocks_base;
-uint32_t TOTAL_ENTRIES;
-uint32_t MEGS;
+uint64_t TOTAL_ENTRIES;
+uint64_t MEGS;
 
 extern uintptr_t kernel_end_phys;
 extern uintptr_t kernel_end;
@@ -67,6 +67,7 @@ void pmm_init (MemoryInfo* mem_info) {
                 TOTAL_ENTRIES_ARRAY[j] = MEGS_ARRAY[j]/4;
             }
             init_table(j);
+            break;
             j++;
         }
     }
@@ -74,7 +75,7 @@ void pmm_init (MemoryInfo* mem_info) {
 
 void init_table (int region) {
     set_mem_vars(region);
-    printf("memory start: %p\n", mem);
+    printf("memory start: %llp\n", mem);
 
     // fill the 4MB entry blocks
     for (int i = 0;i < TOTAL_ENTRIES;i++) {
@@ -96,7 +97,7 @@ void init_table (int region) {
     memset(allocated_blocks_base, 0, PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS);
     mem += PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS;
     mem = ALIGN_UP(mem, PAGE_SIZE);
-    printf("allocated_blocks end: %p\n", mem);
+    printf("allocated_blocks end: %llp\n", mem);
 
     // setting up free_blocks
     free_blocks_base = mem;
@@ -105,7 +106,7 @@ void init_table (int region) {
         (free_blocks_base + i * MAX_FREE_BLOCK_NUM)[0].size = 0x400;
     mem += MAX_FREE_BLOCK_NUM * sizeof(allocated_block) * MEGS;
     mem = ALIGN_UP(mem, PAGE_SIZE);
-    printf("free_blocks end: %p\n", mem);
+    printf("free_blocks end: %llp\n", mem);
 
     // warm cpu cache for performance
     // void* warm_cache = pmm_alloc(1);
@@ -141,6 +142,7 @@ void* pmm_alloc (size_t page_num) {
 
 void pmm_free (void* addr) {
     int region = 0;
+    addr += ((char*)&kernel_end - (char*)&kernel_end_phys);
     while (MEGS_ARRAY[region] != 0) {
         if (addr >= mem_array[region] && addr <= (mem_array[region] + MEGS_ARRAY[region] * 0x100000)) {
             pmm_free_from_region (addr, region);
@@ -148,7 +150,7 @@ void pmm_free (void* addr) {
         }
         region++;
     }
-    printf("address : %p has not been allocated yet\n", addr);
+    printf("address : %llp has not been allocated yet\n", addr);
 }
 
 void* pmm_alloc_one_from_region (int region) {
@@ -217,7 +219,7 @@ void* pmm_alloc_one_from_region (int region) {
     // calculate the address and return
     // each entry is 4MB and base is PAGE index for a 4MB entry
     save_mem_vars(region);
-    return ((mem + entry * (4 * 1024 * 1024) + PAGE_SIZE * base) - (&kernel_end - &kernel_end_phys));
+    return ((mem + entry * (4 * 1024 * 1024) + PAGE_SIZE * base) - ((void*)&kernel_end - (void*)&kernel_end_phys));
 }
 
 void* pmm_alloc_from_region (size_t block_num, int region) {
@@ -304,7 +306,7 @@ void* pmm_alloc_from_region (size_t block_num, int region) {
     // calculate the address and return
     // each entry is 4MB and base is PAGE index for a 4MB entry
     save_mem_vars(region);
-    return (mem + entry * (4 * 1024 * 1024) + PAGE_SIZE * base) - (&kernel_end - &kernel_end_phys);
+    return (mem + entry * (4 * 1024 * 1024) + PAGE_SIZE * base) - ((void*)&kernel_end - (void*)&kernel_end_phys);
 }
 
 void pmm_free_from_region (void* addr, int region) {
@@ -352,8 +354,9 @@ void pmm_free_from_region (void* addr, int region) {
 
     // not allocated?
     if (!found) {
-        printf("address : %p , has not been allocted yet!\n", addr);
-        goto end_free;
+        printf("address : %llp , has not been allocted yet!\n", addr);
+        save_mem_vars(region);
+        return;
     }
 
     // now iterate over free memory chunks to add a free block or merge it with neighbors if they exist
@@ -370,6 +373,7 @@ void pmm_free_from_region (void* addr, int region) {
                 prev_free = i;
             } else {
                 free_block_entry[next_free].base = free_block_entry[i].base;
+                free_block_entry[next_free].size += free_block_entry[i].size;
                 free_block_entry[i].base = 0;
                 free_block_entry[i].size = 0;
                 break;
@@ -392,7 +396,6 @@ void pmm_free_from_region (void* addr, int region) {
     }
 
     // if no neighbors were found, then just make new free_block_entry
-    bool is_biggest_or_smallest = false;
     if (prev_free < 0 && next_free < 0) {
 
         free_block_entry[i].base = base;
@@ -408,17 +411,6 @@ void pmm_free_from_region (void* addr, int region) {
 
     } else if (prev_free < 0 && next_free >= 0) {
 
-        if (next_free == entries[entry].biggest_free_block_index) {
-            entries[entry].biggest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (next_free == entries[entry].smallest_free_block_index) {
-            entries[entry].smallest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (is_biggest_or_smallest)
-            goto end_free;
-
         if (free_block_entry[next_free].size > entries[entry].biggest_free_block_size) {
             entries[entry].biggest_free_block_index = next_free;
             entries[entry].biggest_free_block_size = free_block_entry[next_free].size;
@@ -428,17 +420,6 @@ void pmm_free_from_region (void* addr, int region) {
         }
 
     } else if (prev_free >= 0 && next_free < 0) {
-
-        if (prev_free == entries[entry].biggest_free_block_index) {
-            entries[entry].biggest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (prev_free == entries[entry].smallest_free_block_index) {
-            entries[entry].smallest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (is_biggest_or_smallest)
-            goto end_free;
 
         if (free_block_entry[prev_free].size > entries[entry].biggest_free_block_size) {
             entries[entry].biggest_free_block_index = prev_free;
@@ -450,17 +431,6 @@ void pmm_free_from_region (void* addr, int region) {
 
     } else {  // if there was two neighbers, the smaller index neighber will be set as the merged free block
 
-        if (MIN(next_free, prev_free) == entries[entry].biggest_free_block_index) {
-            entries[entry].biggest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (MIN(next_free, prev_free) == entries[entry].smallest_free_block_index) {
-            entries[entry].smallest_free_block_size += size;
-            is_biggest_or_smallest = true;
-        }
-        if (is_biggest_or_smallest)
-            goto end_free;
-
         if (free_block_entry[MIN(next_free, prev_free)].size > entries[entry].biggest_free_block_size) {
             entries[entry].biggest_free_block_index = MIN(next_free, prev_free);
             entries[entry].biggest_free_block_size = free_block_entry[MIN(next_free, prev_free)].size;
@@ -470,8 +440,12 @@ void pmm_free_from_region (void* addr, int region) {
         }
 
     }
-
-end_free:
-    save_mem_vars(region);
 }
 
+void print_frees () {
+    int i = 0;
+    while(free_blocks_base_array[0][i].size != 0) {
+        printf("base: %hu, size: %hu\n", free_blocks_base_array[0][i].base, free_blocks_base_array[0][i].size);
+        i++;
+    }
+}

@@ -10,9 +10,7 @@ uint64_t PDPT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PDT_LK[512] __attribute__((aligned(0x1000)));
 uint64_t PDT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PT_LK[512] __attribute__((aligned(0x1000)));
-uint64_t PT_HK1[512] __attribute__((aligned(0x1000)));
-uint64_t PT_HK2[512] __attribute__((aligned(0x1000)));
-uint64_t PT_HK3[512] __attribute__((aligned(0x1000)));
+uint64_t PT_HK[40][512] __attribute__((aligned(0x1000)));
 uint64_t fb_PDT[512] __attribute__((aligned(0x1000)));
 
 uint32_t size_in_page;
@@ -23,15 +21,12 @@ void map_framebuffer_page(uint64_t paddr, uint64_t vaddr) {
     uint32_t pdpt_index = (vaddr >> 30) & 0x1FF;
     uint32_t pdt_index = (vaddr >> 21) & 0x1FF;
     uint32_t pt_index = (vaddr >> 12) & 0x1FF;
-    // printf("pml4t_index: %x\tpdpt_index: %x\tpdt_index: %x\t pt_index: %x\n", pml4t_index, pdpt_index, pdt_index, pt_index);
-    // printf("required_tables: %u \t size_in_page: %u\n", required_tables, size_in_page);
-    // printf("paddr: %llx, vaddr: %llx\n", paddr, vaddr);
 
-    // PML4T[pml4t_index] = ((uint64_t) PDPT_HK & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
-    // PDPT_HK[pdpt_index] = ((uint64_t) PDT_HK & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
-    
+    // PDPT_HK is already mapped in PML4T
+    PDPT_HK[pdpt_index] = (((uint64_t) fb_PDT) & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
+
     for (int i = 0;i < required_tables;i++) {
-        PDT_HK[pdt_index + i] = (((uint64_t) fb_PT + (i*PAGE_SIZE)) & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
+        fb_PDT[pdt_index + i] = (((uint64_t) fb_PT + (i*PAGE_SIZE)) & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE;
     }
 
     for (int i = 0;i < required_tables;i++) {
@@ -70,10 +65,8 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     memset(PDT_LK, 0, PAGE_SIZE);    // Clear the tables
     memset(PDT_HK, 0, PAGE_SIZE);    // Clear the tables
     memset(PT_LK, 0, PAGE_SIZE);    // Clear the tables
-    memset(PT_HK1, 0, PAGE_SIZE);    // Clear the tables
-    memset(PT_HK2, 0, PAGE_SIZE);    // Clear the tables
-    memset(PT_HK3, 0, PAGE_SIZE);    // Clear the tables
     memset(fb_PDT, 0, PAGE_SIZE);    // Clear the tables
+    memset(PT_HK, 0, 40 * PAGE_SIZE);    // Clear the tables
     memset(fb_PT, 0, required_tables * PAGE_SIZE);    // Clear the tables
 
     // Map bootloader page tables
@@ -87,24 +80,21 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
 
     // Map higher half page tables
     PML4T[511] = ((uint64_t) PDPT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
-    PDPT_HK[511] = ((uint64_t) PDT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
-    PDT_HK[0] = ((uint64_t) PT_HK1 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
-    PDT_HK[1] = ((uint64_t) PT_HK2 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
-    PDT_HK[2] = ((uint64_t) PT_HK3 & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
+    PDPT_HK[0] = ((uint64_t) PDT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
+
+    for (int i = 0;i < 40;i++) {
+        PDT_HK[i] = ((uint64_t) PT_HK[i] & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
+    }
 
     // fill higher half for kernel
-    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-        PT_HK1[j] = (0x200000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
-    }
-    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-        PT_HK2[j] = (0x400000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
-    }
-    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-        PT_HK3[j] = (0x600000 + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+    for (int i = 0;i < 40;i++) {
+        for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
+            PT_HK[i][j] = (0x200000*(i+1) + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+        }
     }
 
     // map vesa frambuffer
-    map_framebuffer_page(fb, fb + 0xffffffff00000000);
+    map_framebuffer_page(fb, fb + 0xffffff8000000000);
 
     // Finnaly set LME and enable paging
     load_mpl4t_addr(PML4T);     // Load the Page Map Level 4 Table into cr3

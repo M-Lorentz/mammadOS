@@ -1,11 +1,11 @@
 #pragma once
 
 // MLFS headers
-#define ROOT_ENTRIES_ADDR    0x20000
-#define BOOT_HEADER_ADDR     0x20200
+#define ROOT_ENTRIES_ADDR    0x40000
+#define BOOT_HEADER_ADDR     0x40200
 
 // Kernel ELF Load Address
-#define KERNEL_ELF_ADDR      0x20400
+#define KERNEL_ELF_ADDR      0x40400
 
 // Boot parameters
 #define BOOT_PARAMS_ADDR     0x70000

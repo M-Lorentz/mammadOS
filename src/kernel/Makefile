@@ -9,7 +9,7 @@ COMMONASMOBJFILES=$(shell find $(BUILD_DIR)/common/x86_64/asm/*.obj -not -name "
 COMMONCOBJFILES+=$(shell find $(BUILD_DIR)/common/x86_64/c/video/*.obj)
 COMMONASMOBJFILES+=$(shell find $(BUILD_DIR)/common/x86_64/asm/video/*.obj)
 CFLAGS=-std=c99 -g -m64 -ffreestanding -nostdlib -Wall -Wextra -Wno-unused-variable \
-	   -mno-red-zone -mcmodel=kernel -fno-pic -fno-pie -Wno-error=unused-parameter -I. -I../common 
+	   -mno-red-zone -mcmodel=large -fno-pic -fno-pie -Wno-error=unused-parameter -I. -I../common 
 LDFLAGS=-T linker.ld -nostdlib
 
 .PHONY: all kernel clean always
