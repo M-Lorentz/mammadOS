@@ -10,7 +10,7 @@ uint64_t PDPT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PDT_LK[512] __attribute__((aligned(0x1000)));
 uint64_t PDT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PT_LK[512] __attribute__((aligned(0x1000)));
-uint64_t PT_HK[40][512] __attribute__((aligned(0x1000)));
+uint64_t PT_HK[16][512] __attribute__((aligned(0x1000)));
 uint64_t fb_PDT[512] __attribute__((aligned(0x1000)));
 
 uint32_t size_in_page;
@@ -66,7 +66,7 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     memset(PDT_HK, 0, PAGE_SIZE);    // Clear the tables
     memset(PT_LK, 0, PAGE_SIZE);    // Clear the tables
     memset(fb_PDT, 0, PAGE_SIZE);    // Clear the tables
-    memset(PT_HK, 0, 40 * PAGE_SIZE);    // Clear the tables
+    memset(PT_HK, 0, 16 * PAGE_SIZE);    // Clear the tables
     memset(fb_PT, 0, required_tables * PAGE_SIZE);    // Clear the tables
 
     // Map bootloader page tables
@@ -82,12 +82,12 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     PML4T[511] = ((uint64_t) PDPT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDPT_HK[0] = ((uint64_t) PDT_HK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
 
-    for (int i = 0;i < 40;i++) {
+    for (int i = 0;i < 16;i++) {
         PDT_HK[i] = ((uint64_t) PT_HK[i] & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     }
 
     // fill higher half for kernel
-    for (int i = 0;i < 40;i++) {
+    for (int i = 0;i < 16;i++) {
         for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
             PT_HK[i][j] = (0x200000*(i+1) + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
         }

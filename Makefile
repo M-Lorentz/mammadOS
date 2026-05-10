@@ -58,7 +58,7 @@ $(BUILD_DIR)/kernel.elf: $(SRC_DIR)/kernel/entry.asm
 # # # # # # # # # #
 
 run:
-	qemu-system-x86_64 -hda $(BUILD_DIR)/disk.img
+	qemu-system-x86_64 -hda $(BUILD_DIR)/disk.img -m 4096
 
 
 # # # # # # # # # #

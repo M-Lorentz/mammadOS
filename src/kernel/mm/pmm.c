@@ -1,9 +1,11 @@
 #include "pmm.h"
+#include "vmm_util.h"
 #include <video/vbe.h>
 #include <stdint.h>
 #include <memory.h>
 #include <stdbool.h>
 #include <macros/macros.h>
+#include <memdef.h>
 
 #define MAX_USABLE_MEM_REGION 8
 
@@ -26,11 +28,14 @@ uint64_t MEGS;
 extern uintptr_t kernel_end_phys;
 extern uintptr_t kernel_end;
 
+#define kernel_off ((void*)&kernel_end - (void*)&kernel_end_phys)
+
 void init_table (int region);
 void* pmm_alloc_from_region (size_t page_num, int region);
 void pmm_free_from_region (void* addr, int region);
 void* pmm_alloc_one_from_region (int region);
 
+// auxilary functions for initializing and using pmm
 void set_mem_vars (int region) {
     entries = entries_array[region];
     mem = mem_array[region];
@@ -49,6 +54,38 @@ void save_mem_vars (int region) {
     MEGS_ARRAY[region] = MEGS;
 }
 
+void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* pml4) {
+    uint16_t pml4_index = get_pml4(vaddr);
+    uint16_t pdp_index = get_pdp(vaddr);
+    uint16_t pd_index = get_pd(vaddr);
+    uint16_t pt_index = get_pt(vaddr);
+    uint32_t required_tables = ((region_size / 0x400000) * sizeof(block_entry_table) / PAGE_SIZE) + 1
+                                + ((region_size / 0x400000) * PAGE_PER_BLOCK * sizeof(allocated_block) / PAGE_SIZE)
+                                + ((region_size / 0x400000) * MAX_FREE_BLOCK_NUM * sizeof(free_block) / PAGE_SIZE);
+    uint32_t required_dirs = (required_tables / ENTRIES_PER_PAGE) + 1;
+    uint64_t* pdpt;
+    uint64_t* pdt;
+    uint64_t* pt;
+
+    pdpt = (uint64_t*) (pml4[pml4_index] & ADDR_MASK);
+    pdt = (uint64_t*) (pmm_alloc(1) + kernel_off);
+    pt = (uint64_t*) (pmm_alloc(required_dirs) + kernel_off);
+    memset(pdt, 0, PAGE_SIZE);
+    memset(pt, 0, PAGE_SIZE * required_dirs);
+
+    pdpt[pdp_index] = ((uint64_t) v2p(pdt, pml4)) | PT_PRESENT | PT_READ_WRITE;
+    for (int i = 0;i < required_dirs;i++) {
+        pdt[pd_index + i] = (((uint64_t) v2p(pt, pml4) + i * PAGE_SIZE)) | PT_PRESENT | PT_READ_WRITE;
+    }
+    for (int i = 0;i < required_dirs;i++) {
+        for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
+            ((uint64_t*) ((uint64_t) pt + (i * PAGE_SIZE))) [pt_index + j] = ((((uint64_t) paddr + 
+                    (j * PAGE_SIZE) + (i * ENTRIES_PER_PAGE * PAGE_SIZE)) & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE);
+        }
+    }
+    flush_tlb();
+}
+
 void pmm_init (MemoryInfo* mem_info) {
     // we won't use first usable memory region since it's too small
     int j = 0;
@@ -56,18 +93,18 @@ void pmm_init (MemoryInfo* mem_info) {
         // I only care about memor blocks bigger than 4MB
         if (mem_info->map[i].type == MEM_USABLE && mem_info->map[i].length >= PAGE_PER_BLOCK * PAGE_SIZE) {
             // if entry contains kernel code, `mem` will be kernel_end_phys
-            if (mem_info->map[i].base <= &kernel_end_phys && mem_info->map[i].base + mem_info->map[i].length > &kernel_end_phys) {
+            if (mem_info->map[i].base <= (uint64_t)&kernel_end_phys && mem_info->map[i].base + mem_info->map[i].length > (uint64_t)&kernel_end_phys) {
                 entries_array[j] = mem_array[j] = &kernel_end;
                 // sorry but I can handle 4X MB memory chunks
-                MEGS_ARRAY[j] = ((mem_info->map[i].length - ((uintptr_t)&kernel_end_phys - (uintptr_t)mem_info->map[i].base)) / 0x100000) & ~(4 - 1);
+                MEGS_ARRAY[j] = (mem_info->map[i].length - ((uint64_t)&kernel_end_phys - (uint64_t)mem_info->map[i].base)) / 0x400000;
                 TOTAL_ENTRIES_ARRAY[j] = MEGS_ARRAY[j]/4;
             } else {
-                entries_array[j] = mem_array[j] = (void*) ((uintptr_t)mem_info->map[i].base + (uintptr_t)(&kernel_end - &kernel_end_phys));
-                MEGS_ARRAY[j] = (mem_info->map[i].length / 0x100000) & ~(4 - 1);
+                entries_array[j] = mem_array[j] = (void*) ((void*)mem_info->map[i].base + kernel_off);
+                MEGS_ARRAY[j] = mem_info->map[i].length / 0x400000;
                 TOTAL_ENTRIES_ARRAY[j] = MEGS_ARRAY[j]/4;
+                map_addr_for_pmm((void*) mem_array[j], (void*) mem_info->map[i].base, mem_info->map[i].length, (uint64_t*) PML4T_ADDR);
             }
             init_table(j);
-            break;
             j++;
         }
     }
@@ -75,7 +112,7 @@ void pmm_init (MemoryInfo* mem_info) {
 
 void init_table (int region) {
     set_mem_vars(region);
-    printf("memory start: %llp\n", mem);
+    printf("[region %d]\nmemory start: %llp\t", region, mem);
 
     // fill the 4MB entry blocks
     for (int i = 0;i < TOTAL_ENTRIES;i++) {
@@ -97,7 +134,7 @@ void init_table (int region) {
     memset(allocated_blocks_base, 0, PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS);
     mem += PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS;
     mem = ALIGN_UP(mem, PAGE_SIZE);
-    printf("allocated_blocks end: %llp\n", mem);
+    printf("allocated_blocks end: %llp\t", mem);
 
     // setting up free_blocks
     free_blocks_base = mem;

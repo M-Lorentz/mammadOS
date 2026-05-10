@@ -63,7 +63,7 @@ void __attribute__((sysv_abi)) kmain() {
 
     printf("\n");
     pmm_init(&(bp->mem_info));
-    printf("PMM Initialized\n");
+    printf("\nPMM Initialized\n");
     void* x = pmm_alloc(1);
     void* y = pmm_alloc(50);
     void* z = pmm_alloc(1);
@@ -71,9 +71,7 @@ void __attribute__((sysv_abi)) kmain() {
     printf("Allocated 1 block at : %llp\n", x);
     printf("Allocated 100 blocks at : %llp\n", y);
     printf("Allocated 1 blocks at : %llp\n", z);
-    // print_frees();
     pmm_free(x);
-    // print_frees();
     pmm_free(y);
     void* c = pmm_alloc(10);
     pmm_free(z);
