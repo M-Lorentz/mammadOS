@@ -4,13 +4,13 @@
 #include <video/vbe.h>
 
 uint64_t* PML4T = (uint64_t*) PML4T_ADDR;
+uint64_t* PDPT_HK = (uint64_t*) PDPT_ADDR;
+uint64_t* PDT_HK = (uint64_t*) PDT_ADDR;
+uint64_t (*PT_HK) [512] = (uint64_t (*) [512]) PT_ADDR;
 uint64_t* fb_PT = (uint64_t*) fb_PT_ADDR;
 uint64_t PDPT_LK[512] __attribute__((aligned(0x1000)));
-uint64_t PDPT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PDT_LK[512] __attribute__((aligned(0x1000)));
-uint64_t PDT_HK[512] __attribute__((aligned(0x1000)));
 uint64_t PT_LK[512] __attribute__((aligned(0x1000)));
-uint64_t PT_HK[16][512] __attribute__((aligned(0x1000)));
 uint64_t fb_PDT[512] __attribute__((aligned(0x1000)));
 
 uint32_t size_in_page;
@@ -87,9 +87,12 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     }
 
     // fill higher half for kernel
-    for (int i = 0;i < 16;i++) {
+    for (int j = ENTRIES_PER_PAGE/2;j < ENTRIES_PER_PAGE;j++) {
+        PT_HK[0][j] = (j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+    }
+    for (int i = 1;i < 16;i++) {
         for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-            PT_HK[i][j] = (0x200000*(i+1) + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+            PT_HK[i][j] = (0x200000*(i) + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
         }
     }
 

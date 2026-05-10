@@ -20,3 +20,4 @@ void* v2p (void* vaddr, uint64_t* pml4);
 #define get_pt(vaddr) (((uint64_t)vaddr >> 12) & 0x1FF);
 void invlpg(void* vaddr);
 void invlpgs (void* vaddr, size_t pg_count);
+void* p2v (void* paddr);

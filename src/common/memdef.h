@@ -15,5 +15,8 @@
 
 // paging and vesa memory map
 #define PML4T_ADDR           0x108000
-#define fb_PT_ADDR           0x109000
+#define PDPT_ADDR            0x109000
+#define PDT_ADDR             0x10a000
+#define PT_ADDR              0x10b000
+#define fb_PT_ADDR           0x130000
 
