@@ -83,7 +83,7 @@ void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* p
                     (j * PAGE_SIZE) + (i * ENTRIES_PER_PAGE * PAGE_SIZE)) & ADDR_MASK) | PT_PRESENT | PT_READ_WRITE);
         }
     }
-    flush_tlb();
+    invlpgs(vaddr, required_tables);
 }
 
 void pmm_init (MemoryInfo* mem_info) {

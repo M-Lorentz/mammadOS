@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 
 #define PAGE_SIZE 0x1000
 #define ADDR_MASK 0x0000FFFFFFFFF000ULL
@@ -17,4 +18,5 @@ void* v2p (void* vaddr, uint64_t* pml4);
 #define get_pdp(vaddr) (((uint64_t)vaddr >> 30) & 0x1FF);
 #define get_pd(vaddr) (((uint64_t)vaddr >> 21) & 0x1FF);
 #define get_pt(vaddr) (((uint64_t)vaddr >> 12) & 0x1FF);
-void flush_tlb();
+void invlpg(void* vaddr);
+void invlpgs (void* vaddr, size_t pg_count);

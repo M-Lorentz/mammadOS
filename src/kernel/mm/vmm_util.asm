@@ -1,8 +1,7 @@
 section .text
 
-global flush_tlb
-flush_tlb:
+global invlpg
+invlpg:
     [bits 64]
-    mov rax, cr3
-    mov cr3, rax
+    invlpg [rdi]
     ret

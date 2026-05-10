@@ -13,3 +13,9 @@ void* v2p (void* vaddr, uint64_t* pml4) {
     uint32_t* paddr = (uint32_t*) (pt[pt_index] & ADDR_MASK);
     return paddr;
 }
+
+void invlpgs (void* vaddr, size_t pg_count) {
+    for (int i = 0;i < pg_count;i++) {
+        invlpg (vaddr + i*PAGE_SIZE);
+    }
+}
