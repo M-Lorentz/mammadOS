@@ -59,10 +59,10 @@ void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* p
     uint16_t pdp_index = get_pdp(vaddr);
     uint16_t pd_index = get_pd(vaddr);
     uint16_t pt_index = get_pt(vaddr);
-    uint32_t required_tables = ((region_size / 0x400000) * sizeof(block_entry_table) / PAGE_SIZE) + 1
-                                + ((region_size / 0x400000) * PAGE_PER_BLOCK * sizeof(allocated_block) / PAGE_SIZE)
-                                + ((region_size / 0x400000) * MAX_FREE_BLOCK_NUM * sizeof(free_block) / PAGE_SIZE);
-    uint32_t required_dirs = (required_tables / ENTRIES_PER_PAGE) + 1;
+    uint32_t required_tables = (((region_size / 0x400000) * sizeof(block_entry_table) + PAGE_SIZE - 1)/ PAGE_SIZE)
+                                + (((region_size / 0x400000) * PAGE_PER_BLOCK * sizeof(allocated_block) + PAGE_SIZE - 1) / PAGE_SIZE)
+                                + (((region_size / 0x400000) * MAX_FREE_BLOCK_NUM * sizeof(free_block) + PAGE_SIZE - 1) / PAGE_SIZE);
+    uint32_t required_dirs = ((required_tables + ENTRIES_PER_PAGE - 1) / ENTRIES_PER_PAGE);
     uint64_t* pdpt;
     uint64_t* pdt;
     uint64_t* pt;
@@ -74,9 +74,11 @@ void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* p
     memset(pt, 0, PAGE_SIZE * required_dirs);
 
     pdpt[pdp_index] = ((uint64_t) v2p(pdt, pml4)) | PT_PRESENT | PT_READ_WRITE;
+
     for (uint32_t i = 0;i < required_dirs;i++) {
         pdt[pd_index + i] = (((uint64_t) v2p(pt, pml4) + i * PAGE_SIZE)) | PT_PRESENT | PT_READ_WRITE;
     }
+
     for (uint32_t i = 0;i < required_dirs;i++) {
         for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
             ((uint64_t*) ((uint64_t) pt + (i * PAGE_SIZE))) [pt_index + j] = ((((uint64_t) paddr + 
@@ -131,17 +133,18 @@ void init_table (int region) {
 
     // setting up allocated_blocks
     allocated_blocks_base = mem;
-    memset(allocated_blocks_base, 0, PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS);
-    mem += PAGE_PER_BLOCK * sizeof(allocated_block) * MEGS;
+    memset(allocated_blocks_base, 0, PAGE_PER_BLOCK * sizeof(allocated_block) * TOTAL_ENTRIES);
+    mem += PAGE_PER_BLOCK * sizeof(allocated_block) * TOTAL_ENTRIES;
     mem = ALIGN_UP(mem, PAGE_SIZE);
     printf("allocated_blocks_end: %llp\t", mem);
 
     // setting up free_blocks
     free_blocks_base = mem;
-    memset(free_blocks_base, 0, MAX_FREE_BLOCK_NUM * sizeof(free_block) * MEGS);
-    for (int i = 0;i < MAX_FREE_BLOCK_NUM;i++)
+    memset(free_blocks_base, 0, MAX_FREE_BLOCK_NUM * sizeof(free_block) * TOTAL_ENTRIES);
+    for (int i = 0;i < TOTAL_ENTRIES;i++) {
         (free_blocks_base + i * MAX_FREE_BLOCK_NUM)[0].size = 0x400;
-    mem += MAX_FREE_BLOCK_NUM * sizeof(allocated_block) * MEGS;
+    }
+    mem += MAX_FREE_BLOCK_NUM * sizeof(free_block) * TOTAL_ENTRIES;
     mem = ALIGN_UP(mem, PAGE_SIZE);
     printf("free_blocks_end: %llp\n", mem);
 

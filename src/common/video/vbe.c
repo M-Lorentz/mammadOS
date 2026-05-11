@@ -85,7 +85,7 @@ void puts(const char* str) {
 #define PRINTF_LENGTH_LONG_LONG     4
 
 
-const char g_HexChars[] = "0123456789ABCDEF";
+const char g_HexChars[] = "0123456789abcdef";
 
 void printf_unsigned(unsigned long long number, int radix) {
     char buffer[32];
