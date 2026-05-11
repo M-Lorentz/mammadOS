@@ -64,28 +64,6 @@ void __attribute__((sysv_abi)) kmain() {
     printf("\n");
     pmm_init(&(bp->mem_info));
     printf("\nPMM Initialized\n");
-    void* x = pmm_alloc(1);
-    void* y = pmm_alloc(50);
-    void* z = pmm_alloc(1);
-
-    printf("Allocated 1 block at : %llp\n", x);
-    printf("Allocated 100 blocks at : %llp\n", y);
-    printf("Allocated 1 blocks at : %llp\n", z);
-    pmm_free(x);
-    pmm_free(y);
-    void* c = pmm_alloc(10);
-    pmm_free(z);
-    void* f = pmm_alloc(30);
-    void* w = pmm_alloc(1);
-    printf("Allocated 10 blocks at : %llp\n", c);
-    printf("Allocated 300 blocks at : %llp\n", f);
-    printf("Allocated 1 blocks at : %llp\n", w);
-    pmm_free(w);
-    pmm_free(f);
-    pmm_free(c);
-    void* a = pmm_alloc(1024);
-    printf("Allocated 1024 blocks at : %llp\n", a);
-    pmm_free(a);
 
     while(1)
         __asm__ volatile ("hlt");

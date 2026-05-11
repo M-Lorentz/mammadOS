@@ -1,48 +1,5 @@
 %include "macros.inc"
 
-
-;   @param 1: drive_num                         ;
-;   @param 2: address to load the file		    ;
-;global get_disk_info
-;get_disk_info:
-;    [bits 32]
-;    push ebp
-;    mov ebp ,esp
-;
-;    push ebx
-;    push es
-;
-;    RMode
-;    xor eax, eax
-;
-;    mov dl, [ebp + 8]
-;    LinearToSegOffset [ebp + 12], es, ebx, bx
-;    mov ah, 0x25
-;
-;	int 13h
-;	jc .fucked_up
-;
-;    mov cx, 1
-;    jmp .return
-;
-;.fucked_up:
-;    mov cx, 0
-;
-;.return:
-;    PMode
-;    mov ax, cx
-;
-;	pop es
-;    pop ebx
-;
-;    mov esp, ebp
-;    pop ebp
-;	ret
-
-
-
-
-
 ;   @param 1: drive_num                         ;
 ;   @param 2: LBA value to load into mem		;
 ;   @param 3: address to load the file		    ;

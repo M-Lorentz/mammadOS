@@ -35,7 +35,7 @@ void pmm_free_from_region (void* addr, int region);
 void* pmm_alloc_one_from_region (int region);
 
 // auxilary functions for initializing and using pmm
-void set_mem_vars (int region) {
+static inline void set_mem_vars (int region) {
     entries = entries_array[region];
     mem = mem_array[region];
     allocated_blocks_base = allocated_blocks_base_array[region];
@@ -44,7 +44,7 @@ void set_mem_vars (int region) {
     MEGS = MEGS_ARRAY[region];
 }
 
-void save_mem_vars (int region) {
+static inline void save_mem_vars (int region) {
     entries_array[region] = entries;
     mem_array[region] = mem;
     allocated_blocks_base_array[region] = allocated_blocks_base;
@@ -54,7 +54,7 @@ void save_mem_vars (int region) {
 }
 
 // this function is only for initializing pmm for each memory region and should never be called outside this code
-void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* pml4) {
+static void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* pml4) {
     uint16_t pml4_index = get_pml4(vaddr);
     uint16_t pdp_index = get_pdp(vaddr);
     uint16_t pd_index = get_pd(vaddr);
@@ -67,16 +67,16 @@ void map_addr_for_pmm (void* vaddr, void* paddr, size_t region_size, uint64_t* p
     uint64_t* pdt;
     uint64_t* pt;
 
-    pdpt = (uint64_t*) (pml4[pml4_index] & ADDR_MASK);
+    pdpt = p2v((uint64_t*) (pml4[pml4_index] & ADDR_MASK));
     pdt = (uint64_t*) p2v(pmm_alloc(1));
     pt = (uint64_t*) p2v(pmm_alloc(required_dirs));
     memset(pdt, 0, PAGE_SIZE);
     memset(pt, 0, PAGE_SIZE * required_dirs);
 
-    pdpt[pdp_index] = ((uint64_t) v2p(pdt, pml4)) | PT_PRESENT | PT_READ_WRITE;
+    pdpt[pdp_index] = ((uint64_t) v2p(pdt)) | PT_PRESENT | PT_READ_WRITE;
 
     for (uint32_t i = 0;i < required_dirs;i++) {
-        pdt[pd_index + i] = (((uint64_t) v2p(pt, pml4) + i * PAGE_SIZE)) | PT_PRESENT | PT_READ_WRITE;
+        pdt[pd_index + i] = (((uint64_t) v2p(pt) + i * PAGE_SIZE)) | PT_PRESENT | PT_READ_WRITE;
     }
 
     for (uint32_t i = 0;i < required_dirs;i++) {
@@ -104,7 +104,7 @@ void pmm_init (MemoryInfo* mem_info) {
                 entries_array[j] = mem_array[j] = (void*) p2v((void*)mem_info->map[i].base);
                 MEGS_ARRAY[j] = mem_info->map[i].length / 0x400000;
                 TOTAL_ENTRIES_ARRAY[j] = MEGS_ARRAY[j]/4;
-                map_addr_for_pmm((void*) mem_array[j], (void*) mem_info->map[i].base, mem_info->map[i].length, (uint64_t*) PML4T_ADDR);
+                map_addr_for_pmm((void*) mem_array[j], (void*) mem_info->map[i].base, mem_info->map[i].length, p2v((uint64_t*) PML4T_PADDR));
             }
             init_table(j);
             j++;
@@ -258,7 +258,7 @@ void* pmm_alloc_one_from_region (int region) {
     // calculate the address and return
     // each entry is 4MB and base is PAGE index for a 4MB entry
     save_mem_vars(region);
-    return ((v2p(mem, (void*) PML4T_ADDR) + entry * (4 * 1024 * 1024) + PAGE_SIZE * base));
+    return (v2p(mem) + entry * (4 * 1024 * 1024) + PAGE_SIZE * base);
 }
 
 void* pmm_alloc_from_region (size_t block_num, int region) {
@@ -345,7 +345,7 @@ void* pmm_alloc_from_region (size_t block_num, int region) {
     // calculate the address and return
     // each entry is 4MB and base is PAGE index for a 4MB entry
     save_mem_vars(region);
-    return (v2p(mem, (void*) PML4T_ADDR) + entry * (4 * 1024 * 1024) + PAGE_SIZE * base);
+    return (v2p(mem) + entry * (4 * 1024 * 1024) + PAGE_SIZE * base);
 }
 
 void pmm_free_from_region (void* addr, int region) {

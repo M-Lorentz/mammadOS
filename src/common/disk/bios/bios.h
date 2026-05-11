@@ -1,9 +1,10 @@
 #pragma once
 
 #include <stdint.h>
-#include <fs/mlfs.h>
+#include "../../../bootloader/stage2/fs/mlfs.h"
 
-// int get_disk_info(uint8_t drive_num, Disk* disk);;
+#define MAX_BIOS_DISK_READ 128
+
 int get_drive_param(uint8_t drive_num, uint16_t* cyl, uint8_t* spt, uint8_t* hpc);
 int bios_disk_read(uint8_t drive_num, uint16_t lba, void* bf, uint16_t sectors, uint8_t spt, uint8_t hpc);
 

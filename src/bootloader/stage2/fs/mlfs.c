@@ -1,7 +1,7 @@
 #include "mlfs.h"
 #include "string.h"
 #include <disk/bios/bios.h>
-#include <vbe.h>
+#include <video/vbe.h>
 #include <memory.h>
 #include <memdef.h>
 
@@ -103,14 +103,24 @@ void ReadFile(Entry* entry, void* buffer, uint8_t drive_num) {
 
     uint32_t size = entry->Info.file.fileSizeInSector;
 
-    for (int i = 0;i < size;i++) {
-        if(!disk_read(drive_num, entry->Info.file.blockStart + i, buffer + (i * g_BootHeader->mlfs_bps), 1)) {
+    int i = 0;
+    for (;size > MAX_BIOS_DISK_READ;size -= MAX_BIOS_DISK_READ) {
+        if(!disk_read(drive_num, entry->Info.file.blockStart + (i*MAX_BIOS_DISK_READ)
+                    , buffer + (i * MAX_BIOS_DISK_READ * g_BootHeader->mlfs_bps)
+                    , MAX_BIOS_DISK_READ)) {
             printf("failed to read file from disk!\n");
             panic();
         }
+        i++;
+    }
+    if(!disk_read(drive_num, entry->Info.file.blockStart + (i*MAX_BIOS_DISK_READ)
+                , buffer + (i * MAX_BIOS_DISK_READ * g_BootHeader->mlfs_bps), size)) {
+        printf("failed to read file from disk!\n");
+        panic();
     }
 }
 
 void CloseFile(Entry* entry) {
     entry = (void*) 0;
 }
+

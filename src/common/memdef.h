@@ -14,7 +14,7 @@
 #define GLYPH_DATA_ADDR      0x71000
 
 // paging and vesa memory map
-#define PML4T_ADDR           0x108000
+#define PML4T_PADDR           0x108000
 #define PDPT_ADDR            0x109000
 #define PDT_ADDR             0x10a000
 #define PT_ADDR              0x10b000

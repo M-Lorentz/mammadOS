@@ -45,7 +45,7 @@ void get_VESA_modes (vbe_info_structure* vis) {
 
 void change_VESA_mode() {
     set_VESA_mode(biggest | 0x4000);
-    uint32_t color = 0x001B1922;
+    uint32_t color = 0x0011121d;
     uint32_t total_pixels = vmis.width * vmis.height;
     fill_screen(color, (uint32_t*) vmis.framebuffer, total_pixels);
 }

@@ -35,7 +35,7 @@ void put_char(unsigned char c, int x, int y, uint32_t fg_color) {
 }
 
 void clear_screen() {
-    uint32_t color = 0x001B1922;
+    uint32_t color = 0x0011121d;
     uint32_t total_pixels = vmis.width * vmis.height;
     glyph_data += psfu_header.headersize;
     fill_screen64(color, (uint64_t*) framebuffer, total_pixels);

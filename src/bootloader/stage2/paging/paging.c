@@ -3,7 +3,7 @@
 #include <memory.h>
 #include <video/vbe.h>
 
-uint64_t* PML4T = (uint64_t*) PML4T_ADDR;
+uint64_t* PML4T = (uint64_t*) PML4T_PADDR;
 uint64_t* PDPT_HK = (uint64_t*) PDPT_ADDR;
 uint64_t* PDT_HK = (uint64_t*) PDT_ADDR;
 uint64_t (*PT_HK) [512] = (uint64_t (*) [512]) PT_ADDR;
@@ -74,8 +74,8 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     PDPT_LK[0] = ((uint64_t) PDT_LK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
     PDT_LK[0] = ((uint64_t) PT_LK & ADDR_MASK) | PT_READ_WRITE | PT_PRESENT;
 
-    for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-        PT_LK[j] = (j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+    for (int i = 0;i < ENTRIES_PER_PAGE/2;i++) {
+        PT_LK[i] = (i * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
     }
 
     // Map higher half page tables
@@ -92,7 +92,7 @@ void Paging_Init(uint32_t fb, uint32_t fb_size) {
     }
     for (int i = 1;i < 16;i++) {
         for (int j = 0;j < ENTRIES_PER_PAGE;j++) {
-            PT_HK[i][j] = (0x200000*(i) + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
+            PT_HK[i][j] = (0x200000 * i + j * PAGE_SIZE) | PT_PRESENT | PT_READ_WRITE;
         }
     }
 
